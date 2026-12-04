@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minhas Comissões - Consórcio</title>
+<style>
+  *{box-sizing:border-box;font-family:system-ui, -apple-system, sans-serif}
+  body{margin:0;background:#f1f5f9;color:#0f172a;padding:16px}
+  .container{max-width:1100px;margin:0 auto}
+  h1{font-size:22px;margin:4px 0 2px}
+  p.sub{color:#64748b;margin:0 0 16px;font-size:14px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+  .card{background:#fff;padding:14px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .card span{font-size:12px;color:#64748b;text-transform:uppercase;font-weight:700}
+  .card b{display:block;font-size:20px;margin-top:4px}
+  .green{color:#16a34a}.blue{color:#2563eb}.orange{color:#ea580c}
+  .form{background:#fff;padding:16px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:16px}
+  .form h3{margin:0 0 12px;font-size:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+  label{font-size:12px;font-weight:700;color:#475569;display:block;margin-bottom:4px}
+  input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
+  .btn{border:0;padding:11px 16px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px}
+  .btn-primary{background:#16a34a;color:#fff;width:100%;margin-top:12px}
+  .btn-export{background:#0f172a;color:#fff}
+  .btn-clear{background:#fee2e2;color:#dc2626}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .toolbar input{flex:1;min-width:200px}
+  .table-wrap{background:#fff;border-radius:12px;overflow:auto;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  table{width:100%;border-collapse:collapse;min-width:820px;font-size:13px}
+  th{background:#0f172a;color:#fff;text-align:left;padding:10px;white-space:nowrap}
+  td{padding:10px;border-bottom:1px solid #e2e8f0}
+  tr:last-child td{border-bottom:0}
+  .badge{padding:4px 8px;border-radius:20px;font-size:11px;font-weight:700}
+  .pago{background:#dcfce7;color:#166534}
+  .pendente{background:#fef9c3;color:#854d0e}
+  .actions button{border:0;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700;margin-right:4px}
+  .edit{background:#dbeafe;color:#1d4ed8}
+  .del{background:#fee2e2;color:#dc2626}
+  .pay{background:#dcfce7;color:#166534}
+  @media(max-width:600px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>💰 Minhas Comissões - Consórcio</h1>
+  <p class="sub">Controle de vendas, parcelas e comissões</p>
+
+  <div class="cards">
+    <div class="card"><span>Total em Comissões</span><b id="totalComissao">R$ 0,00</b></div>
+    <div class="card"><span>Já Recebido</span><b class="green" id="totalRecebido">R$ 0,00</b></div>
+    <div class="card"><span>A Receber</span><b class="orange" id="totalAReceber">R$ 0,00</b></div>
+    <div class="card"><span>Vendas</span><b class="blue" id="totalVendas">0</b></div>
+  </div>
+
+  <div class="form">
+    <h3 id="formTitle">+ Nova Venda</h3>
+    <div class="grid">
+      <div><label>Nome do Cliente</label><input id="nome" placeholder="Ex: João Silva"></div>
+      <div><label>Grupo</label><input id="grupo" placeholder="Ex: 1234"></div>
+      <div><label>Cota</label><input id="cota" placeholder="Ex: 045"></div>
+      <div><label>Valor do Crédito (R$)</label><input id="credito" type="number" placeholder="400000"></div>
+      <div><label>Total de Parcelas</label><input id="totalParcelas" type="number" placeholder="120"></div>
+      <div><label>Parcela Paga (qual parcela?)</label><input id="parcelaPaga" type="number" placeholder="1"></div>
+      <div><label>Valor da Comissão (R$)</label><input id="comissao" type="number" placeholder="5000"></div>
+      <div><label>Status Comissão</label>
+        <select id="status">
+          <option value="Pendente">Pendente</option>
+          <option value="Pago">Pago</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="salvar()">Salvar Venda</button>
+    <input type="hidden" id="editId">
+  </div>
+
+  <div class="toolbar">
+    <input id="busca" placeholder="🔍 Buscar por cliente, grupo ou cota..." oninput="render()">
+    <button class="btn btn-export" onclick="exportarCSV()">⬇ Exportar Excel / CSV</button>
+    <button class="btn btn-clear" onclick="limparTudo()">Limpar tudo</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Nome Cliente</th>
+          <th>Grupo</th>
+          <th>Cota</th>
+          <th>Valor Crédito</th>
+          <th>Total Parcelas</th>
+          <th>Parcela Paga</th>
+          <th>Valor Comissão</th>
+          <th>Status</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <p style="font-size:12px;color:#64748b;text-align:center;margin-top:12px">Os dados ficam salvos neste aparelho (não precisa de internet depois de abrir)</p>
+</div>
+
+<script>
+let dados = JSON.parse(localStorage.getItem('comissoes_consorcio') || '[]');
+const fmt = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+
+function salvar(){
+  const nome = document.getElementById('nome').value.trim();
+  const grupo = document.getElementById('grupo').value.trim();
+  const cota = document.getElementById('cota').value.trim();
+  const credito = parseFloat(document.getElementById('credito').value) || 0;
+  const totalParcelas = parseInt(document.getElementById('totalParcelas').value) || 0;
+  const parcelaPaga = parseInt(document.getElementById('parcelaPaga').value) || 0;
+  const comissao = parseFloat(document.getElementById('comissao').value) || 0;
+  const status = document.getElementById('status').value;
+  const editId = document.getElementById('editId').value;
+
+  if(!nome || !grupo || !cota){ alert('Preencha nome, grupo e cota'); return; }
+
+  if(editId){
+    const i = dados.findIndex(d => d.id == editId);
+    dados[i] = {id: Number(editId), nome, grupo, cota, credito, totalParcelas, parcelaPaga, comissao, status};
+    document.getElementById('editId').value = '';
+    document.getElementById('formTitle').innerText = '+ Nova Venda';
+  } else {
+    dados.unshift({id: Date.now(), nome, grupo, cota, credito, totalParcelas, parcelaPaga, comissao, status});
+  }
+  localStorage.setItem('comissoes_consorcio', JSON.stringify(dados));
+  ['nome','grupo','cota','credito','totalParcelas','parcelaPaga','comissao'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('status').value='Pendente';
+  render();
+}
+
+function render(){
+  const busca = document.getElementById('busca').value.toLowerCase();
+  const filtrados = dados.filter(d => (d.nome+' '+d.grupo+' '+d.cota).toLowerCase().includes(busca));
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = filtrados.length ? filtrados.map(d => `
+    <tr>
+      <td><b>${d.nome}</b></td>
+      <td>${d.grupo}</td>
+      <td>${d.cota}</td>
+      <td>${fmt(d.credito)}</td>
+      <td>${d.totalParcelas}</td>
+      <td>${d.parcelaPaga} / ${d.totalParcelas}</td>
+      <td><b>${fmt(d.comissao)}</b></td>
+      <td><span class="badge ${d.status==='Pago'?'pago':'pendente'}">${d.status}</span></td>
+      <td class="actions">
+        <button class="pay" onclick="alternarStatus(${d.id})">${d.status==='Pago'?'Voltar p/ Pendente':'Marcar Pago'}</button>
+        <button class="edit" onclick="editar(${d.id})">Editar</button>
+        <button class="del" onclick="excluir(${d.id})">Excluir</button>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="9" style="text-align:center;padding:20px">Nenhuma venda ainda. Adicione acima 👆</td></tr>`;
+
+  const totalComissao = dados.reduce((s,d)=>s+d.comissao,0);
+  const totalRecebido = dados.filter(d=>d.status==='Pago').reduce((s,d)=>s+d.comissao,0);
+  document.getElementById('totalComissao').innerText = fmt(totalComissao);
+  document.getElementById('totalRecebido').innerText = fmt(totalRecebido);
+  document.getElementById('totalAReceber').innerText = fmt(totalComissao-totalRecebido);
+  document.getElementById('totalVendas').innerText = dados.length;
+}
+
+function editar(id){
+  const d = dados.find(x=>x.id===id);
+  document.getElementById('nome').value=d.nome;
+  document.getElementById('grupo').value=d.grupo;
+  document.getElementById('cota').value=d.cota;
+  document.getElementById('credito').value=d.credito;
+  document.getElementById('totalParcelas').value=d.totalParcelas;
+  document.getElementById('parcelaPaga').value=d.parcelaPaga;
+  document.getElementById('comissao').value=d.comissao;
+  document.getElementById('status').value=d.status;
+  document.getElementById('editId').value=d.id;
+  document.getElementById('formTitle').innerText='✏️ Editando: '+d.nome;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function excluir(id){
+  if(confirm('Excluir essa venda?')){ dados=dados.filter(d=>d.id!==id); localStorage.setItem('comissoes_consorcio',JSON.stringify(dados)); render(); }
+}
+
+function alternarStatus(id){
+  const d=dados.find(x=>x.id===id); d.status = d.status==='Pago'?'Pendente':'Pago';
+  localStorage.setItem('comissoes_consorcio',JSON.stringify(dados)); render();
+}
+
+function limparTudo(){
+  if(confirm('Apagar TODAS as vendas?')){ dados=[]; localStorage.removeItem('comissoes_consorcio'); render(); }
+}
+
+function exportarCSV(){
+  if(!dados.length){alert('Nada para exportar');return;}
+  let csv='Nome Cliente;Grupo;Cota;Valor Credito;Total Parcelas;Parcela Paga;Valor Comissao;Status\n';
+  dados.forEach(d=>{ csv+=`${d.nome};${d.grupo};${d.cota};${d.credito};${d.totalParcelas};${d.parcelaPaga};${d.comissao};${d.status}\n`; });
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv'}); const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='comissoes-consorcio.csv'; a.click();
+}
+render();
+</script>
+</body>
+</html>
