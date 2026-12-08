@@ -27,10 +27,12 @@
   .actions button{border:0;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700;display:block;width:100%;margin-bottom:4px;text-align:left}
   .edit{background:#dbeafe;color:#1d4ed8}
   .plus{background:#dcfce7;color:#166534}
-  .boxes{display:flex;flex-wrap:wrap;gap:5px;max-width:240px}
-  .box{background:#dcfce7;border:1px solid #86efac;color:#166534;padding:4px 7px;border-radius:6px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:4px}
-  .box small{font-weight:400;font-size:10px;opacity:.7}
-  .box button{border:0;background:transparent;color:#dc2626;font-weight:800;cursor:pointer;padding:0 2px;font-size:12px;line-height:1}
+  .boxes{display:flex;flex-wrap:wrap;gap:4px;max-width:300px}
+  .box{background:#dcfce7;border:1px solid #86efac;color:#166534;padding:3px 5px;border-radius:5px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;line-height:1.2}
+  .box small{font-weight:600;font-size:9px;opacity:.7}
+  .box button{border:0;background:transparent;cursor:pointer;padding:0 1px;font-size:11px;line-height:1;width:auto;display:inline}
+  .box .btn-edit-box{color:#1d4ed8}
+  .box .btn-del-box{color:#dc2626;font-weight:800}
   .total-box{margin-top:6px;font-size:13px}
   .overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:99;padding:16px}
   .overlay.open{display:flex}
@@ -43,7 +45,6 @@
 <body>
 <div class="container">
   <h1>📅 Vendas por Mês</h1>
-
   <div class="form">
     <div class="grid">
       <div><label>MÊS</label>
@@ -67,53 +68,41 @@
     <button class="btn btn-cancel" onclick="cancelarEdicao()" id="btnCancelar">Cancelar Edição</button>
     <input type="hidden" id="editId">
   </div>
-
   <div class="toolbar">
     <select id="filtroMes" onchange="render()"><option value="">Todos os meses</option><option>JANEIRO</option><option>FEVEREIRO</option><option>MARÇO</option><option>ABRIL</option><option>MAIO</option><option>JUNHO</option><option>JULHO</option><option>AGOSTO</option><option>SETEMBRO</option><option>OUTUBRO</option><option>NOVEMBRO</option><option>DEZEMBRO</option></select>
     <select id="filtroAno" onchange="render()"><option value="">Todos os anos</option><option>2025</option><option>2026</option><option>2027</option><option>2028</option><option>2029</option><option>2030</option><option>2031</option><option>2032</option><option>2033</option><option>2034</option><option>2035</option></select>
     <input id="busca" placeholder="🔍 Buscar..." oninput="render()">
     <button class="btn btn-export" onclick="exportarCSV()">⬇ Exportar</button>
   </div>
-
   <div class="table-wrap">
     <table>
       <thead>
         <tr>
-          <th>MÊS / ANO</th>
-          <th>GRUPO</th>
-          <th>COTA</th>
-          <th>CPF</th>
-          <th>TELEFONE</th>
-          <th>NOME DO CLIENTE</th>
-          <th>VALOR DO CRÉDITO</th>
-          <th>COMISSÕES</th>
+          <th>MÊS / ANO</th><th>GRUPO</th><th>COTA</th><th>CPF</th><th>TELEFONE</th><th>NOME DO CLIENTE</th><th>VALOR DO CRÉDITO</th><th>COMISSÕES</th>
         </tr>
       </thead>
       <tbody id="tbody"></tbody>
     </table>
   </div>
 </div>
-
-<!-- MODAL COMISSÃO -->
 <div class="overlay" id="overlay">
   <div class="modal">
     <h3 id="modalTitulo">+ Comissão</h3>
     <p id="modalSub">Informe o valor da comissão recebida nessa parcela</p>
     <label>Valor da Comissão Recebida</label>
     <input id="valorParcelaInput" placeholder="R$ 0,00" inputmode="numeric">
-    <button class="btn btn-primary" onclick="confirmarParcela()">Adicionar Comissão</button>
+    <button class="btn btn-primary" id="btnConfirmarParcela" onclick="confirmarParcela()">Adicionar Comissão</button>
     <button class="btn btn-cancel" style="display:block" onclick="fecharModal()">Cancelar</button>
   </div>
 </div>
-
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
 let dados = JSON.parse(localStorage.getItem('vendas_limpo') || '[]');
 dados = dados.map(d => ({...d, ano: d.ano || "2026", valores: Array.isArray(d.valores) ? d.valores : []}));
 let parcelaIdAtual = null;
+let indiceEditando = null;
 const fmt = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 function somaValores(d){ return (d.valores || []).reduce((a,b)=>a+b,0); }
-
 function mascaraReal(input){
   let v = input.value.replace(/\D/g,'');
   if(!v){ input.value=''; return; }
@@ -139,7 +128,6 @@ document.getElementById('credito').addEventListener('input', e => mascaraReal(e.
 document.getElementById('cpf').addEventListener('input', e => mascaraCPF(e.target));
 document.getElementById('telefone').addEventListener('input', e => mascaraTelefone(e.target));
 document.getElementById('valorParcelaInput').addEventListener('input', e => mascaraReal(e.target));
-
 function ordenar(lista){
   return lista.sort((a,b)=>{
     if(String(a.ano||"2026") !== String(b.ano||"2026")) return Number(a.ano||2026) - Number(b.ano||2026);
@@ -188,7 +176,10 @@ function render(){
   tbody.innerHTML = filtrados.length ? filtrados.map(d=>{
     const total = somaValores(d);
     const boxes = (d.valores || []).length ? (d.valores || []).map((v,i) => `
-      <span class="box"><small>${i+1}ª</small> ${fmt(v)} <button onclick="removerQuadradinho(${d.id},${i})" title="Excluir esse valor">×</button></span>
+      <span class="box"><small>${i+1}ª</small> ${fmt(v)}
+        <button class="btn-edit-box" onclick="editarQuadradinho(${d.id},${i})" title="Editar esse valor">✏️</button>
+        <button class="btn-del-box" onclick="removerQuadradinho(${d.id},${i})" title="Excluir esse valor">×</button>
+      </span>
     `).join('') : '<small style="color:#94a3b8">Nenhuma comissão</small>';
     return `
     <tr>
@@ -211,20 +202,38 @@ function render(){
 function abrirModalParcela(id){
   const d = dados.find(x=>x.id===id);
   parcelaIdAtual = id;
+  indiceEditando = null;
   document.getElementById('modalTitulo').innerText = `+ Comissão - ${d.nome}`;
   document.getElementById('modalSub').innerText = `Vai para a ${(d.valores||[]).length + 1}ª parcela. Informe o valor recebido.`;
   document.getElementById('valorParcelaInput').value = '';
+  document.getElementById('btnConfirmarParcela').innerText = 'Adicionar Comissão';
   document.getElementById('overlay').classList.add('open');
   setTimeout(()=> document.getElementById('valorParcelaInput').focus(), 100);
 }
-function fecharModal(){ document.getElementById('overlay').classList.remove('open'); parcelaIdAtual = null; }
+// NOVO: Editar um quadradinho específico
+function editarQuadradinho(id, index){
+  const d = dados.find(x=>x.id===id);
+  parcelaIdAtual = id;
+  indiceEditando = index;
+  document.getElementById('modalTitulo').innerText = `Editar Comissão - ${d.nome}`;
+  document.getElementById('modalSub').innerText = `Editando a ${index+1}ª parcela.`;
+  document.getElementById('valorParcelaInput').value = fmt(d.valores[index]);
+  document.getElementById('btnConfirmarParcela').innerText = 'Salvar Alteração';
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(()=> document.getElementById('valorParcelaInput').focus(), 100);
+}
+function fecharModal(){ document.getElementById('overlay').classList.remove('open'); parcelaIdAtual = null; indiceEditando = null; }
 function confirmarParcela(){
   const valor = paraNumero(document.getElementById('valorParcelaInput').value);
   if(!valor || valor <= 0){ alert('Informe o valor da comissão recebida'); return; }
   const d = dados.find(x=>x.id===parcelaIdAtual);
   if(!d) return;
   if(!Array.isArray(d.valores)) d.valores = [];
-  d.valores.push(valor);
+  if(indiceEditando !== null){
+    d.valores[indiceEditando] = valor;
+  } else {
+    d.valores.push(valor);
+  }
   localStorage.setItem('vendas_limpo', JSON.stringify(dados));
   fecharModal();
   render();
