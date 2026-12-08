@@ -20,10 +20,12 @@
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
   .toolbar input,.toolbar select{flex:1;min-width:160px}
   .table-wrap{background:#fff;border-radius:12px;overflow:auto;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-  table{width:100%;border-collapse:collapse;min-width:1100px;font-size:13px}
+  table{width:100%;border-collapse:collapse;min-width:1200px;font-size:13px}
   th{background:#0f172a;color:#fff;text-align:left;padding:10px;white-space:nowrap}
   td{padding:10px;border-bottom:1px solid #e2e8f0;vertical-align:middle}
   .mes{font-weight:800;background:#dbeafe;color:#1e40af;padding:6px 10px;border-radius:20px;display:inline-block;text-transform:uppercase;font-size:12px;white-space:nowrap}
+  .tipo-imovel{background:#dcfce7;color:#166534;padding:5px 9px;border-radius:20px;font-weight:800;font-size:11px;white-space:nowrap}
+  .tipo-auto{background:#dbeafe;color:#1e40af;padding:5px 9px;border-radius:20px;font-weight:800;font-size:11px;white-space:nowrap}
   .actions button{border:0;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700;display:block;width:100%;margin-bottom:4px;text-align:left}
   .edit{background:#dbeafe;color:#1d4ed8}
   .plus{background:#dcfce7;color:#166534}
@@ -47,28 +49,36 @@
   <h1>📅 Vendas por Mês</h1>
   <div class="form">
     <div class="grid">
-      <div><label>MÊS</label>
+      <div><label>TIPO *</label>
+        <select id="tipo">
+          <option value="">Selecione o tipo</option>
+          <option>IMÓVEL</option>
+          <option>AUTOMÓVEL</option>
+        </select>
+      </div>
+      <div><label>MÊS *</label>
         <select id="mes">
           <option>JANEIRO</option><option>FEVEREIRO</option><option>MARÇO</option><option>ABRIL</option><option>MAIO</option><option>JUNHO</option><option>JULHO</option><option>AGOSTO</option><option>SETEMBRO</option><option>OUTUBRO</option><option>NOVEMBRO</option><option>DEZEMBRO</option>
         </select>
       </div>
-      <div><label>ANO</label>
+      <div><label>ANO *</label>
         <select id="ano">
           <option>2025</option><option selected>2026</option><option>2027</option><option>2028</option><option>2029</option><option>2030</option><option>2031</option><option>2032</option><option>2033</option><option>2034</option><option>2035</option>
         </select>
       </div>
-      <div><label>GRUPO</label><input id="grupo" placeholder="Ex: I0424"></div>
-      <div><label>COTA</label><input id="cota" placeholder="Ex: 893"></div>
-      <div><label>CPF / CNPJ</label><input id="cpf" placeholder="000.000.000-00" inputmode="numeric" maxlength="18"></div>
-      <div><label>TELEFONE</label><input id="telefone" placeholder="(35) 99999-9999" inputmode="numeric" maxlength="15"></div>
-      <div><label>NOME DO CLIENTE</label><input id="nome" placeholder="Ex: DIEGO"></div>
-      <div><label>VALOR DO CRÉDITO</label><input id="credito" placeholder="R$ 0,00" inputmode="numeric"></div>
+      <div><label>GRUPO *</label><input id="grupo" placeholder="Ex: I0424"></div>
+      <div><label>COTA *</label><input id="cota" placeholder="Ex: 893"></div>
+      <div><label>CPF / CNPJ *</label><input id="cpf" placeholder="000.000.000-00" inputmode="numeric" maxlength="18"></div>
+      <div><label>TELEFONE *</label><input id="telefone" placeholder="(35) 99999-9999" inputmode="numeric" maxlength="15"></div>
+      <div><label>NOME DO CLIENTE *</label><input id="nome" placeholder="Ex: DIEGO"></div>
+      <div><label>VALOR DO CRÉDITO *</label><input id="credito" placeholder="R$ 0,00" inputmode="numeric"></div>
     </div>
     <button class="btn btn-primary" onclick="salvar()" id="btnSalvar">Salvar</button>
     <button class="btn btn-cancel" onclick="cancelarEdicao()" id="btnCancelar">Cancelar Edição</button>
     <input type="hidden" id="editId">
   </div>
   <div class="toolbar">
+    <select id="filtroTipo" onchange="render()"><option value="">Todos os tipos</option><option>IMÓVEL</option><option>AUTOMÓVEL</option></select>
     <select id="filtroMes" onchange="render()"><option value="">Todos os meses</option><option>JANEIRO</option><option>FEVEREIRO</option><option>MARÇO</option><option>ABRIL</option><option>MAIO</option><option>JUNHO</option><option>JULHO</option><option>AGOSTO</option><option>SETEMBRO</option><option>OUTUBRO</option><option>NOVEMBRO</option><option>DEZEMBRO</option></select>
     <select id="filtroAno" onchange="render()"><option value="">Todos os anos</option><option>2025</option><option>2026</option><option>2027</option><option>2028</option><option>2029</option><option>2030</option><option>2031</option><option>2032</option><option>2033</option><option>2034</option><option>2035</option></select>
     <input id="busca" placeholder="🔍 Buscar..." oninput="render()">
@@ -78,7 +88,7 @@
     <table>
       <thead>
         <tr>
-          <th>MÊS / ANO</th><th>GRUPO</th><th>COTA</th><th>CPF / CNPJ</th><th>TELEFONE</th><th>NOME DO CLIENTE</th><th>VALOR DO CRÉDITO</th><th>COMISSÕES</th>
+          <th>TIPO</th><th>MÊS / ANO</th><th>GRUPO</th><th>COTA</th><th>CPF / CNPJ</th><th>TELEFONE</th><th>NOME DO CLIENTE</th><th>VALOR DO CRÉDITO</th><th>COMISSÕES</th>
         </tr>
       </thead>
       <tbody id="tbody"></tbody>
@@ -97,7 +107,7 @@
 </div>
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-const CHAVE = 'vendas_final_v14';
+const CHAVE = 'vendas_final_v15';
 const INICIAL = [
   {id: 1001, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: []},
   {id: 1002, mes:"MAIO", ano:"2025", grupo:"I0426", cota:"489", cpf:"401.018.168-04", telefone:"(16) 99463-1595", nome:"MAYCON", credito:150000, valores: []},
@@ -321,6 +331,8 @@ const INICIAL = [
 ];
 let dados = JSON.parse(localStorage.getItem(CHAVE) || 'null');
 if(!dados){ dados = INICIAL; localStorage.setItem(CHAVE, JSON.stringify(dados)); }
+// Migração: clientes antigos sem tipo viram IMÓVEL
+dados.forEach(d=>{ if(!d.tipo) d.tipo='IMÓVEL'; });
 let parcelaIdAtual = null;
 let indiceEditando = null;
 const fmt = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -359,6 +371,7 @@ function ordenar(lista){
   });
 }
 function salvar(){
+  const tipo = document.getElementById('tipo').value;
   const mes = document.getElementById('mes').value;
   const ano = document.getElementById('ano').value;
   const grupo = document.getElementById('grupo').value.trim().toUpperCase();
@@ -368,22 +381,27 @@ function salvar(){
   const nome = document.getElementById('nome').value.trim().toUpperCase();
   const credito = paraNumero(document.getElementById('credito').value);
   const editId = document.getElementById('editId').value;
-  if(!grupo || !cota || !nome){ alert('Preencha Grupo, Cota e Nome'); return; }
-  if(cpf && cpf.length !== 14 && cpf.length !== 18){ alert('CPF/CNPJ incompleto.'); return; }
-  if(telefone && telefone.length < 14){ alert('Telefone incompleto.'); return; }
+  if(!tipo){ alert('Selecione o TIPO: IMÓVEL ou AUTOMÓVEL'); return; }
+  if(!grupo){ alert('Preencha o GRUPO'); return; }
+  if(!cota){ alert('Preencha a COTA'); return; }
+  if(!cpf){ alert('Preencha o CPF / CNPJ'); return; }
+  if(cpf.length !== 14 && cpf.length !== 18){ alert('CPF/CNPJ incompleto. Digite 11 números para CPF ou 14 para CNPJ.'); return; }
+  if(!telefone){ alert('Preencha o TELEFONE'); return; }
+  if(!nome){ alert('Preencha o NOME DO CLIENTE'); return; }
+  if(!credito || credito <= 0){ alert('Preencha o VALOR DO CRÉDITO'); return; }
   if(editId){
     const i = dados.findIndex(d=>d.id==editId);
     const valoresAntigos = dados[i].valores || [];
-    dados[i] = {id: Number(editId), mes, ano, grupo, cota, cpf, telefone, nome, credito, valores: valoresAntigos};
+    dados[i] = {id: Number(editId), tipo, mes, ano, grupo, cota, cpf, telefone, nome, credito, valores: valoresAntigos};
     cancelarEdicao();
   } else {
-    dados.push({id: Date.now(), mes, ano, grupo, cota, cpf, telefone, nome, credito, valores: []});
+    dados.push({id: Date.now(), tipo, mes, ano, grupo, cota, cpf, telefone, nome, credito, valores: []});
   }
   dados = ordenar(dados);
   localStorage.setItem(CHAVE, JSON.stringify(dados));
   limparForm(); render();
 }
-function limparForm(){ ['grupo','cota','cpf','telefone','nome','credito'].forEach(id=> document.getElementById(id).value=''); }
+function limparForm(){ ['grupo','cota','cpf','telefone','nome','credito'].forEach(id=> document.getElementById(id).value=''); document.getElementById('tipo').value=''; }
 function cancelarEdicao(){
   document.getElementById('editId').value='';
   document.getElementById('btnSalvar').innerText='Salvar';
@@ -392,13 +410,15 @@ function cancelarEdicao(){
 }
 function render(){
   const busca = document.getElementById('busca').value.toLowerCase();
+  const filtroTipo = document.getElementById('filtroTipo').value;
   const filtroMes = document.getElementById('filtroMes').value;
   const filtroAno = document.getElementById('filtroAno').value;
-  let filtrados = dados.filter(d => (!filtroMes || d.mes===filtroMes) && (!filtroAno || String(d.ano)===filtroAno) && (d.nome+' '+d.grupo+' '+d.cota+' '+d.cpf+' '+d.telefone+' '+d.ano).toLowerCase().includes(busca));
+  let filtrados = dados.filter(d => (!filtroTipo || d.tipo===filtroTipo) && (!filtroMes || d.mes===filtroMes) && (!filtroAno || String(d.ano)===filtroAno) && (d.nome+' '+d.grupo+' '+d.cota+' '+d.cpf+' '+d.telefone+' '+d.ano+' '+(d.tipo||'')).toLowerCase().includes(busca));
   filtrados = ordenar([...filtrados]);
   const tbody = document.getElementById('tbody');
   tbody.innerHTML = filtrados.length ? filtrados.map(d=>{
     const total = somaValores(d);
+    const tipoCls = d.tipo==='AUTOMÓVEL' ? 'tipo-auto' : 'tipo-imovel';
     const boxes = (d.valores || []).length ? (d.valores || []).map((v,i) => `
       <span class="box"><small>${i+1}ª</small> ${fmt(v)}
         <button class="btn-edit-box" onclick="editarQuadradinho(${d.id},${i})" title="Editar esse valor">✏️</button>
@@ -407,6 +427,7 @@ function render(){
     `).join('') : '<small style="color:#94a3b8">Nenhuma comissão</small>';
     return `
     <tr>
+      <td><span class="${tipoCls}">${d.tipo || 'IMÓVEL'}</span></td>
       <td><span class="mes">${d.mes} / ${d.ano || '2026'}</span></td>
       <td><b>${d.grupo}</b></td>
       <td>${d.cota}</td>
@@ -421,7 +442,7 @@ function render(){
         <button class="edit" onclick="editar(${d.id})">Editar</button>
       </td>
     </tr>`
-  }).join('') : `<tr><td colspan="8" style="text-align:center;padding:20px">Nenhuma venda. Adicione acima 👆</td></tr>`;
+  }).join('') : `<tr><td colspan="9" style="text-align:center;padding:20px">Nenhuma venda. Adicione acima 👆</td></tr>`;
 }
 function abrirModalParcela(id){
   const d = dados.find(x=>x.id===id);
@@ -470,6 +491,7 @@ function removerQuadradinho(id, index){
 }
 function editar(id){
   const d = dados.find(x=>x.id===id);
+  document.getElementById('tipo').value = d.tipo || 'IMÓVEL';
   document.getElementById('mes').value = d.mes;
   document.getElementById('ano').value = d.ano || '2026';
   document.getElementById('grupo').value = d.grupo;
@@ -485,8 +507,8 @@ function editar(id){
 }
 function exportarCSV(){
   if(!dados.length){alert('Nada para exportar');return;}
-  let csv='MES;ANO;GRUPO;COTA;CPF/CNPJ;TELEFONE;NOME DO CLIENTE;VALOR DO CREDITO;COMISSOES;TOTAL COMISSAO\n';
-  dados.forEach(d=>{ csv+=`${d.mes};${d.ano || '2026'};${d.grupo};${d.cota};${d.cpf};${d.telefone};${d.nome};${d.credito};${(d.valores||[]).join(' | ')};${somaValores(d)}\n`; });
+  let csv='TIPO;MES;ANO;GRUPO;COTA;CPF/CNPJ;TELEFONE;NOME DO CLIENTE;VALOR DO CREDITO;COMISSOES;TOTAL COMISSAO\n';
+  dados.forEach(d=>{ csv+=`${d.tipo||'IMÓVEL'};${d.mes};${d.ano || '2026'};${d.grupo};${d.cota};${d.cpf};${d.telefone};${d.nome};${d.credito};${(d.valores||[]).join(' | ')};${somaValores(d)}\n`; });
   const blob=new Blob(['\ufeff'+csv],{type:'text/csv'}); const a=document.createElement('a');
   a.href=URL.createObjectURL(blob); a.download='vendas-por-mes.csv'; a.click();
 }
