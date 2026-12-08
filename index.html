@@ -97,8 +97,17 @@
 </div>
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-let dados = JSON.parse(localStorage.getItem('vendas_limpo') || '[]');
-dados = dados.map(d => ({...d, ano: d.ano || "2026", valores: Array.isArray(d.valores) ? d.valores : []}));
+// CLIENTE JÁ CADASTRADO - ABRIL / 2025
+const INICIAL = [
+  {id: 1, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: []}
+];
+let dados = JSON.parse(localStorage.getItem('vendas_limpo') || 'null');
+if(!dados || dados.length === 0){
+  dados = INICIAL;
+  localStorage.setItem('vendas_limpo', JSON.stringify(dados));
+} else {
+  dados = dados.map(d => ({...d, ano: d.ano || "2026", valores: Array.isArray(d.valores) ? d.valores : []}));
+}
 let parcelaIdAtual = null;
 let indiceEditando = null;
 const fmt = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -210,7 +219,6 @@ function abrirModalParcela(id){
   document.getElementById('overlay').classList.add('open');
   setTimeout(()=> document.getElementById('valorParcelaInput').focus(), 100);
 }
-// NOVO: Editar um quadradinho específico
 function editarQuadradinho(id, index){
   const d = dados.find(x=>x.id===id);
   parcelaIdAtual = id;
