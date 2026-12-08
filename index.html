@@ -59,7 +59,7 @@
       </div>
       <div><label>GRUPO</label><input id="grupo" placeholder="Ex: I0424"></div>
       <div><label>COTA</label><input id="cota" placeholder="Ex: 893"></div>
-      <div><label>CPF</label><input id="cpf" placeholder="000.000.000-00" inputmode="numeric" maxlength="14"></div>
+      <div><label>CPF / CNPJ</label><input id="cpf" placeholder="000.000.000-00" inputmode="numeric" maxlength="18"></div>
       <div><label>TELEFONE</label><input id="telefone" placeholder="(35) 99999-9999" inputmode="numeric" maxlength="15"></div>
       <div><label>NOME DO CLIENTE</label><input id="nome" placeholder="Ex: DIEGO"></div>
       <div><label>VALOR DO CRÉDITO</label><input id="credito" placeholder="R$ 0,00" inputmode="numeric"></div>
@@ -78,7 +78,7 @@
     <table>
       <thead>
         <tr>
-          <th>MÊS / ANO</th><th>GRUPO</th><th>COTA</th><th>CPF</th><th>TELEFONE</th><th>NOME DO CLIENTE</th><th>VALOR DO CRÉDITO</th><th>COMISSÕES</th>
+          <th>MÊS / ANO</th><th>GRUPO</th><th>COTA</th><th>CPF / CNPJ</th><th>TELEFONE</th><th>NOME DO CLIENTE</th><th>VALOR DO CRÉDITO</th><th>COMISSÕES</th>
         </tr>
       </thead>
       <tbody id="tbody"></tbody>
@@ -97,7 +97,7 @@
 </div>
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-const CHAVE = 'vendas_final_v3';
+const CHAVE = 'vendas_final_v6';
 const INICIAL = [
   {id: 1001, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: []},
   {id: 1002, mes:"MAIO", ano:"2025", grupo:"I0426", cota:"489", cpf:"401.018.168-04", telefone:"(16) 99463-1595", nome:"MAYCON", credito:150000, valores: []},
@@ -114,7 +114,52 @@ const INICIAL = [
   {id: 1013, mes:"JULHO", ano:"2025", grupo:"VP031", cota:"435", cpf:"008.878.321-99", telefone:"(67) 99629-7406", nome:"WAGNER", credito:180000, valores: []},
   {id: 1014, mes:"JULHO", ano:"2025", grupo:"AF326", cota:"421", cpf:"322.259.678-65", telefone:"(35) 99160-6574", nome:"DAIANE", credito:40000, valores: []},
   {id: 1015, mes:"JULHO", ano:"2025", grupo:"AF396", cota:"227", cpf:"025.453.126-14", telefone:"(35) 99131-1556", nome:"NUBIA", credito:25000, valores: []},
-  {id: 1016, mes:"NOVEMBRO", ano:"2026", grupo:"IP005", cota:"1500", cpf:"111.727.726-73", telefone:"(12) 99722-9171", nome:"LUCAS FORTES", credito:500000, valores: []}
+  {id: 1016, mes:"AGOSTO", ano:"2025", grupo:"AF430", cota:"417", cpf:"138.764.776-89", telefone:"(35) 99740-6506", nome:"LUCYARA", credito:50000, valores: []},
+  {id: 1017, mes:"AGOSTO", ano:"2025", grupo:"I0441", cota:"430", cpf:"086.176.446-30", telefone:"(38) 99179-8666", nome:"TATIANE", credito:300000, valores: []},
+  {id: 1018, mes:"AGOSTO", ano:"2025", grupo:"I0441", cota:"531", cpf:"086.176.446-30", telefone:"(38) 99179-8666", nome:"TATIANE", credito:300000, valores: []},
+  {id: 1019, mes:"AGOSTO", ano:"2025", grupo:"I0442", cota:"205", cpf:"472.817.315-15", telefone:"(75) 9920-4000", nome:"LUIZ EUDES", credito:700000, valores: []},
+  {id: 1020, mes:"AGOSTO", ano:"2025", grupo:"AF413", cota:"135", cpf:"080.746.875-46", telefone:"(13) 97427-5755", nome:"AMANDA/JOÃO NETO", credito:102500, valores: []},
+  {id: 1021, mes:"AGOSTO", ano:"2025", grupo:"I0452", cota:"641", cpf:"437.591.298-70", telefone:"(11) 98210-2941", nome:"FELIPE (CONCEIÇÃO)", credito:500000, valores: []},
+  {id: 1022, mes:"AGOSTO", ano:"2025", grupo:"AF427", cota:"170", cpf:"012.599.716-78", telefone:"(31) 98573-4573", nome:"ISMAEL", credito:122500, valores: []},
+  {id: 1023, mes:"SETEMBRO", ano:"2025", grupo:"I0447", cota:"339", cpf:"085.884.195-99", telefone:"(73) 99392-6428", nome:"GEOVANI", credito:200000, valores: []},
+  {id: 1024, mes:"SETEMBRO", ano:"2025", grupo:"I0457", cota:"156", cpf:"004.474.462-58", telefone:"(91) 99297-0222", nome:"WILLIAM", credito:1000000, valores: []},
+  {id: 1025, mes:"SETEMBRO", ano:"2025", grupo:"I0467", cota:"531", cpf:"369.308.798-34", telefone:"(12) 98116-7780", nome:"FELIPE (RADIOLOGIA)", credito:110000, valores: []},
+  {id: 1026, mes:"SETEMBRO", ano:"2025", grupo:"I0356", cota:"759", cpf:"923.080.802-06", telefone:"(69) 98416-1045", nome:"NEY (SWENEY)", credito:147826, valores: []},
+  {id: 1027, mes:"SETEMBRO", ano:"2025", grupo:"I0358", cota:"808", cpf:"923.080.802-06", telefone:"(69) 98416-1045", nome:"NEY (SWENEY)", credito:147742, valores: []},
+  {id: 1028, mes:"SETEMBRO", ano:"2025", grupo:"I0319", cota:"GRUPO ANDAMENTO", cpf:"14.191.717/0001-72", telefone:"(69) 98416-1045", nome:"NEY (SWENEY)", credito:501000.48, valores: []},
+  {id: 1029, mes:"SETEMBRO", ano:"2025", grupo:"I0275", cota:"2", cpf:"04.151.217/0001-00", telefone:"(69) 98416-1045", nome:"NEY CNPJ", credito:500000, valores: []},
+  {id: 1030, mes:"SETEMBRO", ano:"2025", grupo:"I0303", cota:"528", cpf:"086.176.446-30", telefone:"(38) 99307-2164", nome:"CLAUDIA (TATIANE, NEY)", credito:146175.14, valores: []},
+  {id: 1031, mes:"SETEMBRO", ano:"2025", grupo:"I0325", cota:"260", cpf:"022.396.512-48", telefone:"(69) 99307-2484", nome:"JHONATA (MÃD, NEY)", credito:146125.14, valores: []},
+  {id: 1032, mes:"SETEMBRO", ano:"2025", grupo:"I0335", cota:"699", cpf:"887.047.232-34", telefone:"(69) 99193-9502", nome:"RALLINE (ESPOSA ANDERSON)", credito:146139.96, valores: []},
+  {id: 1033, mes:"SETEMBRO", ano:"2025", grupo:"I0315", cota:"664", cpf:"887.047.232-34", telefone:"(69) 99193-9502", nome:"RALLINE (ESPOSA ANDERSON)", credito:146125.14, valores: []},
+  {id: 1034, mes:"SETEMBRO", ano:"2025", grupo:"I0325", cota:"494", cpf:"887.047.232-34", telefone:"(69) 99193-9502", nome:"RALLINE (ESPOSA ANDERSON)", credito:146125.14, valores: []},
+  {id: 1035, mes:"SETEMBRO", ano:"2025", grupo:"I0335", cota:"806", cpf:"887.047.232-34", telefone:"(69) 99193-9502", nome:"RALLINE (ESPOSA ANDERSON)", credito:146399.96, valores: []},
+  {id: 1036, mes:"SETEMBRO", ano:"2025", grupo:"I0481", cota:"367", cpf:"100.025.256-66", telefone:"(69) 99193-9502", nome:"GUILHERME", credito:100000, valores: []},
+  {id: 1037, mes:"SETEMBRO", ano:"2025", grupo:"I0447", cota:"683", cpf:"432.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1038, mes:"SETEMBRO", ano:"2025", grupo:"I0447", cota:"703", cpf:"432.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1039, mes:"SETEMBRO", ano:"2025", grupo:"I0447", cota:"702", cpf:"432.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1040, mes:"SETEMBRO", ano:"2025", grupo:"I0447", cota:"694", cpf:"432.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1041, mes:"SETEMBRO", ano:"2025", grupo:"I0448", cota:"179", cpf:"492.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1042, mes:"SETEMBRO", ano:"2025", grupo:"I0448", cota:"96", cpf:"492.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1043, mes:"SETEMBRO", ano:"2025", grupo:"I0448", cota:"401", cpf:"492.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1044, mes:"SETEMBRO", ano:"2025", grupo:"I0448", cota:"742", cpf:"432.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1045, mes:"SETEMBRO", ano:"2025", grupo:"I0447", cota:"710", cpf:"432.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1046, mes:"SETEMBRO", ano:"2025", grupo:"I0447", cota:"382", cpf:"432.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1047, mes:"SETEMBRO", ano:"2025", grupo:"I0447", cota:"472", cpf:"432.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1048, mes:"SETEMBRO", ano:"2025", grupo:"I0447", cota:"449", cpf:"432.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1049, mes:"SETEMBRO", ano:"2025", grupo:"I0447", cota:"783", cpf:"492.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1050, mes:"SETEMBRO", ano:"2025", grupo:"I0463", cota:"783", cpf:"492.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1051, mes:"SETEMBRO", ano:"2025", grupo:"I0463", cota:"442", cpf:"492.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1052, mes:"SETEMBRO", ano:"2025", grupo:"I0463", cota:"514", cpf:"492.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1053, mes:"SETEMBRO", ano:"2025", grupo:"I0463", cota:"618", cpf:"492.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1054, mes:"SETEMBRO", ano:"2025", grupo:"I0463", cota:"570", cpf:"492.128.695-72", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS", credito:200000, valores: []},
+  {id: 1055, mes:"SETEMBRO", ano:"2025", grupo:"I0362", cota:"878", cpf:"13.228.491/0001-74", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS CNPJ", credito:591304, valores: []},
+  {id: 1056, mes:"SETEMBRO", ano:"2025", grupo:"I0362", cota:"847", cpf:"13.228.491/0001-74", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS CNPJ", credito:591304, valores: []},
+  {id: 1057, mes:"SETEMBRO", ano:"2025", grupo:"I0362", cota:"768", cpf:"13.228.491/0001-74", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS CNPJ", credito:591304, valores: []},
+  {id: 1058, mes:"SETEMBRO", ano:"2025", grupo:"I0362", cota:"760", cpf:"13.228.491/0001-74", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS CNPJ", credito:591304, valores: []},
+  {id: 1059, mes:"SETEMBRO", ano:"2025", grupo:"I0362", cota:"867", cpf:"13.228.491/0001-74", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS CNPJ", credito:591304, valores: []},
+  {id: 1060, mes:"SETEMBRO", ano:"2025", grupo:"I0362", cota:"25", cpf:"13.228.491/0001-74", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS CNPJ", credito:454037, valores: []},
+  {id: 1061, mes:"NOVEMBRO", ano:"2026", grupo:"IP005", cota:"1500", cpf:"111.727.726-73", telefone:"(12) 99722-9171", nome:"LUCAS FORTES", credito:500000, valores: []}
 ];
 let dados = JSON.parse(localStorage.getItem(CHAVE) || 'null');
 if(!dados){ dados = INICIAL; localStorage.setItem(CHAVE, JSON.stringify(dados)); }
@@ -128,8 +173,10 @@ function mascaraReal(input){
   input.value = (parseInt(v)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 }
 function mascaraCPF(input){
-  let v = input.value.replace(/\D/g,'').slice(0,11);
-  if(v.length > 9) v = v.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, '$1.$2.$3-$4');
+  let v = input.value.replace(/\D/g,'').slice(0,14);
+  if(v.length > 11){
+    v = v.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{1,2})/, '$1.$2.$3/$4-$5');
+  } else if(v.length > 9) v = v.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, '$1.$2.$3-$4');
   else if(v.length > 6) v = v.replace(/(\d{3})(\d{3})(\d{1,3})/, '$1.$2.$3');
   else if(v.length > 3) v = v.replace(/(\d{3})(\d{1,3})/, '$1.$2');
   input.value = v;
@@ -164,7 +211,7 @@ function salvar(){
   const credito = paraNumero(document.getElementById('credito').value);
   const editId = document.getElementById('editId').value;
   if(!grupo || !cota || !nome){ alert('Preencha Grupo, Cota e Nome'); return; }
-  if(cpf && cpf.length !== 14){ alert('CPF incompleto. Digite 11 números.'); return; }
+  if(cpf && cpf.length !== 14 && cpf.length !== 18){ alert('CPF/CNPJ incompleto.'); return; }
   if(telefone && telefone.length < 14){ alert('Telefone incompleto.'); return; }
   if(editId){
     const i = dados.findIndex(d=>d.id==editId);
@@ -280,7 +327,7 @@ function editar(id){
 }
 function exportarCSV(){
   if(!dados.length){alert('Nada para exportar');return;}
-  let csv='MES;ANO;GRUPO;COTA;CPF;TELEFONE;NOME DO CLIENTE;VALOR DO CREDITO;COMISSOES;TOTAL COMISSAO\n';
+  let csv='MES;ANO;GRUPO;COTA;CPF/CNPJ;TELEFONE;NOME DO CLIENTE;VALOR DO CREDITO;COMISSOES;TOTAL COMISSAO\n';
   dados.forEach(d=>{ csv+=`${d.mes};${d.ano || '2026'};${d.grupo};${d.cota};${d.cpf};${d.telefone};${d.nome};${d.credito};${(d.valores||[]).join(' | ')};${somaValores(d)}\n`; });
   const blob=new Blob(['\ufeff'+csv],{type:'text/csv'}); const a=document.createElement('a');
   a.href=URL.createObjectURL(blob); a.download='vendas-por-mes.csv'; a.click();
