@@ -97,7 +97,7 @@
 </div>
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-const CHAVE = 'vendas_final_v6';
+const CHAVE = 'vendas_final_v7';
 const INICIAL = [
   {id: 1001, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: []},
   {id: 1002, mes:"MAIO", ano:"2025", grupo:"I0426", cota:"489", cpf:"401.018.168-04", telefone:"(16) 99463-1595", nome:"MAYCON", credito:150000, valores: []},
@@ -159,7 +159,26 @@ const INICIAL = [
   {id: 1058, mes:"SETEMBRO", ano:"2025", grupo:"I0362", cota:"760", cpf:"13.228.491/0001-74", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS CNPJ", credito:591304, valores: []},
   {id: 1059, mes:"SETEMBRO", ano:"2025", grupo:"I0362", cota:"867", cpf:"13.228.491/0001-74", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS CNPJ", credito:591304, valores: []},
   {id: 1060, mes:"SETEMBRO", ano:"2025", grupo:"I0362", cota:"25", cpf:"13.228.491/0001-74", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS CNPJ", credito:454037, valores: []},
-  {id: 1061, mes:"NOVEMBRO", ano:"2026", grupo:"IP005", cota:"1500", cpf:"111.727.726-73", telefone:"(12) 99722-9171", nome:"LUCAS FORTES", credito:500000, valores: []}
+  {id: 1061, mes:"OUTUBRO", ano:"2025", grupo:"I0403", cota:"768", cpf:"59.877.037/0001-45", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS CNPJ - Granja", credito:200000, valores: []},
+  {id: 1062, mes:"OUTUBRO", ano:"2025", grupo:"I0303", cota:"605", cpf:"59.877.037/0001-45", telefone:"(75) 98202-6110", nome:"LUIZ CARLOS CNPJ - Granja", credito:209061.24, valores: []},
+  {id: 1063, mes:"OUTUBRO", ano:"2025", grupo:"AF358", cota:"426", cpf:"808.372.393-20", telefone:"(21) 96099-1137", nome:"NATHAN RJ", credito:97500, valores: []},
+  {id: 1064, mes:"OUTUBRO", ano:"2025", grupo:"AF347", cota:"431", cpf:"691.397.332-20", telefone:"(91) 98465-91", nome:"CAROLINA (esp. Nathan)", credito:27500, valores: []},
+  {id: 1065, mes:"OUTUBRO", ano:"2025", grupo:"I0485", cota:"650", cpf:"123.263.396-81", telefone:"(12) 98890-8345", nome:"CLIENTE LUCAS", credito:150000, valores: []},
+  {id: 1066, mes:"OUTUBRO", ano:"2025", grupo:"I0485", cota:"792", cpf:"123.263.396-81", telefone:"(12) 98890-8345", nome:"CLIENTE LUCAS", credito:150000, valores: []},
+  {id: 1067, mes:"OUTUBRO", ano:"2025", grupo:"I0475", cota:"150", cpf:"102.830.588-54", telefone:"(11) 99668-6231", nome:"MARCIA/Marcelo", credito:200000, valores: []},
+  {id: 1068, mes:"NOVEMBRO", ano:"2025", grupo:"AF450", cota:"409", cpf:"", telefone:"(11) 96838-4761", nome:"SEBASTIAO BLIP", credito:102500, valores: []},
+  {id: 1069, mes:"NOVEMBRO", ano:"2025", grupo:"I0509", cota:"719", cpf:"323.322.888-05", telefone:"(11) 97218-3739", nome:"SIRLENE (ADRIANO)", credito:280000, valores: []},
+  {id: 1070, mes:"NOVEMBRO", ano:"2025", grupo:"AF432", cota:"552", cpf:"519.825.795-87", telefone:"(31) 99686-1974", nome:"LAURO", credito:122500, valores: []},
+  {id: 1071, mes:"DEZEMBRO", ano:"2025", grupo:"I0345", cota:"175", cpf:"14.191.717/0001-72", telefone:"(69) 99275-8207", nome:"NEY(CNPJ)", credito:507003.98, valores: []},
+  {id: 1072, mes:"DEZEMBRO", ano:"2025", grupo:"I0396", cota:"329", cpf:"14.191.717/0001-72", telefone:"(69) 99275-8207", nome:"NEY(CNPJ)", credito:505920, valores: []},
+  {id: 1073, mes:"DEZEMBRO", ano:"2025", grupo:"I0366", cota:"485", cpf:"14.191.717/0001-72", telefone:"(69) 99275-8207", nome:"NEY(CNPJ)", credito:506544, valores: []},
+  {id: 1074, mes:"DEZEMBRO", ano:"2025", grupo:"AF461", cota:"413", cpf:"14.191.717/0001-72", telefone:"(69) 99275-8207", nome:"NEY(CNPJ)", credito:77500, valores: []},
+  {id: 1075, mes:"DEZEMBRO", ano:"2025", grupo:"AF460", cota:"525", cpf:"14.191.717/0001-72", telefone:"(69) 99275-8207", nome:"NEY(CNPJ)", credito:77500, valores: []},
+  {id: 1076, mes:"DEZEMBRO", ano:"2025", grupo:"I0507", cota:"486", cpf:"", telefone:"(11) 96569-8897", nome:"BRUNO(MILENA)", credito:150000, valores: []},
+  {id: 1077, mes:"DEZEMBRO", ano:"2025", grupo:"I0513", cota:"5", cpf:"467.267.388-03", telefone:"(11) 96569-8897", nome:"DOUGLAS", credito:650000, valores: []},
+  {id: 1078, mes:"DEZEMBRO", ano:"2025", grupo:"AF479", cota:"553", cpf:"", telefone:"(35) 99810-6583", nome:"GISLAINE", credito:34000, valores: []},
+  {id: 1079, mes:"DEZEMBRO", ano:"2025", grupo:"I0472", cota:"719", cpf:"", telefone:"(35) 91014-5227", nome:"IGOR", credito:80000, valores: []},
+  {id: 1080, mes:"NOVEMBRO", ano:"2026", grupo:"IP005", cota:"1500", cpf:"111.727.726-73", telefone:"(12) 99722-9171", nome:"LUCAS FORTES", credito:500000, valores: []}
 ];
 let dados = JSON.parse(localStorage.getItem(CHAVE) || 'null');
 if(!dados){ dados = INICIAL; localStorage.setItem(CHAVE, JSON.stringify(dados)); }
