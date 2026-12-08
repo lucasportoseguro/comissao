@@ -19,12 +19,12 @@
   .btn-export{background:#0f172a;color:#fff}
   .btn-clear{background:#fee2e2;color:#dc2626}
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-  .toolbar input,.toolbar select{flex:1;min-width:180px}
+  .toolbar input,.toolbar select{flex:1;min-width:160px}
   .table-wrap{background:#fff;border-radius:12px;overflow:auto;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-  table{width:100%;border-collapse:collapse;min-width:1000px;font-size:13px}
+  table{width:100%;border-collapse:collapse;min-width:1050px;font-size:13px}
   th{background:#0f172a;color:#fff;text-align:left;padding:10px;white-space:nowrap}
   td{padding:10px;border-bottom:1px solid #e2e8f0;vertical-align:middle}
-  .mes{font-weight:800;background:#dbeafe;color:#1e40af;padding:6px 10px;border-radius:20px;display:inline-block;text-transform:uppercase;font-size:12px}
+  .mes{font-weight:800;background:#dbeafe;color:#1e40af;padding:6px 10px;border-radius:20px;display:inline-block;text-transform:uppercase;font-size:12px;white-space:nowrap}
   .actions button{border:0;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700;display:block;width:100%;margin-bottom:4px;text-align:left}
   .edit{background:#dbeafe;color:#1d4ed8}.del{background:#fee2e2;color:#dc2626}
 </style>
@@ -38,6 +38,11 @@
       <div><label>MÊS</label>
         <select id="mes">
           <option>JANEIRO</option><option>FEVEREIRO</option><option>MARÇO</option><option>ABRIL</option><option>MAIO</option><option>JUNHO</option><option>JULHO</option><option>AGOSTO</option><option>SETEMBRO</option><option>OUTUBRO</option><option>NOVEMBRO</option><option>DEZEMBRO</option>
+        </select>
+      </div>
+      <div><label>ANO</label>
+        <select id="ano">
+          <option>2025</option><option selected>2026</option><option>2027</option><option>2028</option><option>2029</option><option>2030</option><option>2031</option><option>2032</option><option>2033</option><option>2034</option><option>2035</option>
         </select>
       </div>
       <div><label>GRUPO</label><input id="grupo" placeholder="Ex: I0424"></div>
@@ -54,6 +59,7 @@
 
   <div class="toolbar">
     <select id="filtroMes" onchange="render()"><option value="">Todos os meses</option><option>JANEIRO</option><option>FEVEREIRO</option><option>MARÇO</option><option>ABRIL</option><option>MAIO</option><option>JUNHO</option><option>JULHO</option><option>AGOSTO</option><option>SETEMBRO</option><option>OUTUBRO</option><option>NOVEMBRO</option><option>DEZEMBRO</option></select>
+    <select id="filtroAno" onchange="render()"><option value="">Todos os anos</option><option>2025</option><option>2026</option><option>2027</option><option>2028</option><option>2029</option><option>2030</option><option>2031</option><option>2032</option><option>2033</option><option>2034</option><option>2035</option></select>
     <input id="busca" placeholder="🔍 Buscar..." oninput="render()">
     <button class="btn btn-export" onclick="exportarCSV()">⬇ Exportar</button>
     <button class="btn btn-clear" onclick="limparTudo()">Limpar tudo</button>
@@ -63,7 +69,7 @@
     <table>
       <thead>
         <tr>
-          <th>MÊS</th>
+          <th>MÊS / ANO</th>
           <th>GRUPO</th>
           <th>COTA</th>
           <th>CPF</th>
@@ -81,16 +87,15 @@
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
 let dados = JSON.parse(localStorage.getItem('vendas_limpo') || '[]');
+// Migra dados antigos sem ano -> assume 2026
+dados = dados.map(d => ({...d, ano: d.ano || "2026"}));
 const fmt = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 
-// --- MÁSCARA VALOR R$ ---
 function mascaraReal(input){
   let v = input.value.replace(/\D/g,'');
   if(!v){ input.value=''; return; }
   input.value = (parseInt(v)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 }
-
-// --- MÁSCARA CPF: 000.000.000-00 ---
 function mascaraCPF(input){
   let v = input.value.replace(/\D/g,'').slice(0,11);
   if(v.length > 9) v = v.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, '$1.$2.$3-$4');
@@ -98,8 +103,6 @@ function mascaraCPF(input){
   else if(v.length > 3) v = v.replace(/(\d{3})(\d{1,3})/, '$1.$2');
   input.value = v;
 }
-
-// --- MÁSCARA TELEFONE: (35) 99999-9999 ou (35) 9999-9999 ---
 function mascaraTelefone(input){
   let v = input.value.replace(/\D/g,'').slice(0,11);
   if(v.length > 10) v = v.replace(/(\d{2})(\d{5})(\d{1,4})/, '($1) $2-$3');
@@ -108,15 +111,20 @@ function mascaraTelefone(input){
   else if(v.length > 0) v = v.replace(/(\d{1,2})/, '($1');
   input.value = v;
 }
-
 function paraNumero(str){ if(!str) return 0; return parseFloat(String(str).replace('R$','').replace(/\./g,'').replace(',','.').trim()) || 0; }
-
 document.getElementById('credito').addEventListener('input', e => mascaraReal(e.target));
 document.getElementById('cpf').addEventListener('input', e => mascaraCPF(e.target));
 document.getElementById('telefone').addEventListener('input', e => mascaraTelefone(e.target));
 
+function ordenar(lista){
+  return lista.sort((a,b)=>{
+    if((a.ano||"2026") !== (b.ano||"2026")) return Number(a.ano||2026) - Number(b.ano||2026);
+    return MESES_ORDEM.indexOf(a.mes) - MESES_ORDEM.indexOf(b.mes);
+  });
+}
 function salvar(){
   const mes = document.getElementById('mes').value;
+  const ano = document.getElementById('ano').value;
   const grupo = document.getElementById('grupo').value.trim().toUpperCase();
   const cota = document.getElementById('cota').value.trim();
   const cpf = document.getElementById('cpf').value.trim();
@@ -125,17 +133,16 @@ function salvar(){
   const credito = paraNumero(document.getElementById('credito').value);
   const editId = document.getElementById('editId').value;
   if(!grupo || !cota || !nome){ alert('Preencha Grupo, Cota e Nome'); return; }
-  // Validação simples de formato
   if(cpf && cpf.length !== 14){ alert('CPF incompleto. Digite 11 números.'); return; }
   if(telefone && telefone.length < 14){ alert('Telefone incompleto.'); return; }
   if(editId){
     const i = dados.findIndex(d=>d.id==editId);
-    dados[i] = {id: Number(editId), mes, grupo, cota, cpf, telefone, nome, credito};
+    dados[i] = {id: Number(editId), mes, ano, grupo, cota, cpf, telefone, nome, credito};
     cancelarEdicao();
   } else {
-    dados.push({id: Date.now(), mes, grupo, cota, cpf, telefone, nome, credito});
+    dados.push({id: Date.now(), mes, ano, grupo, cota, cpf, telefone, nome, credito});
   }
-  dados.sort((a,b)=> MESES_ORDEM.indexOf(a.mes) - MESES_ORDEM.indexOf(b.mes));
+  dados = ordenar(dados);
   localStorage.setItem('vendas_limpo', JSON.stringify(dados));
   limparForm(); render();
 }
@@ -148,13 +155,14 @@ function cancelarEdicao(){
 }
 function render(){
   const busca = document.getElementById('busca').value.toLowerCase();
-  const filtro = document.getElementById('filtroMes').value;
-  let filtrados = dados.filter(d => (!filtro || d.mes===filtro) && (d.nome+' '+d.grupo+' '+d.cota+' '+d.cpf+' '+d.telefone).toLowerCase().includes(busca));
-  filtrados.sort((a,b)=> MESES_ORDEM.indexOf(a.mes) - MESES_ORDEM.indexOf(b.mes));
+  const filtroMes = document.getElementById('filtroMes').value;
+  const filtroAno = document.getElementById('filtroAno').value;
+  let filtrados = dados.filter(d => (!filtroMes || d.mes===filtroMes) && (!filtroAno || String(d.ano)===filtroAno) && (d.nome+' '+d.grupo+' '+d.cota+' '+d.cpf+' '+d.telefone+' '+d.ano).toLowerCase().includes(busca));
+  filtrados = ordenar([...filtrados]);
   const tbody = document.getElementById('tbody');
   tbody.innerHTML = filtrados.length ? filtrados.map(d=>`
     <tr>
-      <td><span class="mes">${d.mes}</span></td>
+      <td><span class="mes">${d.mes} / ${d.ano || '2026'}</span></td>
       <td><b>${d.grupo}</b></td>
       <td>${d.cota}</td>
       <td>${d.cpf || '-'}</td>
@@ -170,6 +178,7 @@ function render(){
 function editar(id){
   const d = dados.find(x=>x.id===id);
   document.getElementById('mes').value = d.mes;
+  document.getElementById('ano').value = d.ano || '2026';
   document.getElementById('grupo').value = d.grupo;
   document.getElementById('cota').value = d.cota;
   document.getElementById('cpf').value = d.cpf;
@@ -185,8 +194,8 @@ function excluir(id){ if(confirm('Excluir essa venda?')){ dados=dados.filter(d=>
 function limparTudo(){ if(confirm('Apagar TODAS?')){ dados=[]; localStorage.removeItem('vendas_limpo'); render(); } }
 function exportarCSV(){
   if(!dados.length){alert('Nada para exportar');return;}
-  let csv='MES;GRUPO;COTA;CPF;TELEFONE;NOME DO CLIENTE;VALOR DO CREDITO\n';
-  dados.forEach(d=>{ csv+=`${d.mes};${d.grupo};${d.cota};${d.cpf};${d.telefone};${d.nome};${d.credito}\n`; });
+  let csv='MES;ANO;GRUPO;COTA;CPF;TELEFONE;NOME DO CLIENTE;VALOR DO CREDITO\n';
+  dados.forEach(d=>{ csv+=`${d.mes};${d.ano || '2026'};${d.grupo};${d.cota};${d.cpf};${d.telefone};${d.nome};${d.credito}\n`; });
   const blob=new Blob(['\ufeff'+csv],{type:'text/csv'}); const a=document.createElement('a');
   a.href=URL.createObjectURL(blob); a.download='vendas-por-mes.csv'; a.click();
 }
