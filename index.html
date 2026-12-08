@@ -12,9 +12,11 @@
   .form{background:#fff;padding:16px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:16px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
   label{font-size:12px;font-weight:700;color:#475569;display:block;margin-bottom:4px}
-  input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff}
+  input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff;font-family:inherit}
+  textarea{resize:vertical;min-height:70px}
   .btn{border:0;padding:11px 16px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px}
   .btn-primary{background:#16a34a;color:#fff;width:100%;margin-top:12px}
+  .btn-danger{background:#dc2626;color:#fff;width:100%;margin-top:10px}
   .btn-cancel{background:#e2e8f0;color:#334155;width:100%;margin-top:8px;display:none}
   .btn-export{background:#0f172a;color:#fff}
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
@@ -29,6 +31,7 @@
   .actions button{border:0;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700;display:block;width:100%;margin-bottom:4px;text-align:left}
   .edit{background:#dbeafe;color:#1d4ed8}
   .plus{background:#dcfce7;color:#166534}
+  .del{background:#fee2e2;color:#dc2626}
   .boxes{display:flex;flex-wrap:wrap;gap:4px;max-width:300px}
   .box{background:#dcfce7;border:1px solid #86efac;color:#166534;padding:3px 5px;border-radius:5px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;line-height:1.2}
   .box small{font-weight:600;font-size:9px;opacity:.7}
@@ -63,7 +66,7 @@
       </div>
       <div><label>ANO *</label>
         <select id="ano">
-          <option>2025</option><option selected>2026</option><option>2027</option><option>2028</option><option>2029</option><option>2030</option><option>2031</option><option>2032</option><option>2033</option><option>2034</option><option>2035</option>
+          <option>2025</option><option>2026</option><option>2027</option><option>2028</option><option>2029</option><option>2030</option><option>2031</option><option>2032</option><option>2033</option><option>2034</option><option>2035</option>
         </select>
       </div>
       <div><label>GRUPO *</label><input id="grupo" placeholder="Ex: I0424"></div>
@@ -105,9 +108,20 @@
     <button class="btn btn-cancel" style="display:block" onclick="fecharModal()">Cancelar</button>
   </div>
 </div>
+<div class="overlay" id="overlayExcluir">
+  <div class="modal">
+    <h3 id="excluirTitulo">Excluir Cliente</h3>
+    <p id="excluirSub">Informe o motivo da exclusão. É obrigatório.</p>
+    <label>Motivo da Exclusão *</label>
+    <textarea id="motivoExclusao" placeholder="Ex: Cliente desistiu, dado duplicado, erro de digitação..."></textarea>
+    <button class="btn btn-danger" onclick="confirmarExclusao()">Confirmar Exclusão</button>
+    <button class="btn btn-cancel" style="display:block" onclick="fecharModalExcluir()">Cancelar</button>
+  </div>
+</div>
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-const CHAVE = 'vendas_final_v15';
+const CHAVE = 'vendas_final_v17';
+const CHAVE_EXCLUIDOS = 'vendas_excluidos_v17';
 const INICIAL = [
   {id: 1001, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: []},
   {id: 1002, mes:"MAIO", ano:"2025", grupo:"I0426", cota:"489", cpf:"401.018.168-04", telefone:"(16) 99463-1595", nome:"MAYCON", credito:150000, valores: []},
