@@ -97,22 +97,27 @@
 </div>
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-const MESES_ORDEM_FN = (a,b)=>{
-  if(String(a.ano||"2026") !== String(b.ano||"2026")) return Number(a.ano||2026) - Number(b.ano||2026);
-  return MESES_ORDEM.indexOf(a.mes) - MESES_ORDEM.indexOf(b.mes);
-};
-// CORREÇÃO: Garante que o DIEGO entra mesmo se já tiver outros clientes
-const DIEGO = {id: 1001, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: []};
-let dados = JSON.parse(localStorage.getItem('vendas_limpo') || '[]');
-dados = dados.map(d => ({...d, ano: d.ano || "2026", valores: Array.isArray(d.valores) ? d.valores : []}));
-// Se o DIEGO ainda não está na lista, adiciona junto com os outros
-const jaTemDiego = dados.some(d => d.cpf === DIEGO.cpf && d.grupo === DIEGO.grupo && d.cota === DIEGO.cota);
-if(!jaTemDiego){
-  dados.push(DIEGO);
-}
-dados.sort(MESES_ORDEM_FN);
-localStorage.setItem('vendas_limpo', JSON.stringify(dados));
-
+const CHAVE = 'vendas_final_v3';
+const INICIAL = [
+  {id: 1001, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: []},
+  {id: 1002, mes:"MAIO", ano:"2025", grupo:"I0426", cota:"489", cpf:"401.018.168-04", telefone:"(16) 99463-1595", nome:"MAYCON", credito:150000, valores: []},
+  {id: 1003, mes:"MAIO", ano:"2025", grupo:"I0399", cota:"233", cpf:"", telefone:"(11) 95829-5574", nome:"MELLYSSA", credito:120000, valores: []},
+  {id: 1004, mes:"MAIO", ano:"2025", grupo:"AF284", cota:"253", cpf:"084.282.836-21", telefone:"(35) 99112-5817", nome:"FERDINANDO", credito:65000, valores: []},
+  {id: 1005, mes:"JUNHO", ano:"2025", grupo:"I0407", cota:"521", cpf:"116.852.456-33", telefone:"(35) 99938-7620", nome:"MARCOS TADEU", credito:300000, valores: []},
+  {id: 1006, mes:"JUNHO", ano:"2025", grupo:"I0431", cota:"382", cpf:"356.105.828-06", telefone:"(11) 98721-6710", nome:"ELIFI", credito:400000, valores: []},
+  {id: 1007, mes:"JUNHO", ano:"2025", grupo:"I0431", cota:"306", cpf:"356.105.828-06", telefone:"(11) 98721-6710", nome:"ELIFI", credito:400000, valores: []},
+  {id: 1008, mes:"JUNHO", ano:"2025", grupo:"AF377", cota:"144", cpf:"095.757.966-75", telefone:"(35) 99863-0110", nome:"SAMARA", credito:35000, valores: []},
+  {id: 1009, mes:"JUNHO", ano:"2025", grupo:"I0398", cota:"231", cpf:"412.658.928-73", telefone:"(11) 95347-6478", nome:"DENISE", credito:100000, valores: []},
+  {id: 1010, mes:"JULHO", ano:"2025", grupo:"I0408", cota:"651", cpf:"064.338.258-50", telefone:"(12) 99147-1448", nome:"MARCIA", credito:300000, valores: []},
+  {id: 1011, mes:"JULHO", ano:"2025", grupo:"AF328", cota:"563", cpf:"140.507.016-18", telefone:"(35) 99160-6574", nome:"ALEF", credito:55000, valores: []},
+  {id: 1012, mes:"JULHO", ano:"2025", grupo:"I0390", cota:"442", cpf:"322.259.678-65", telefone:"(35) 99160-6574", nome:"DAIANE", credito:250000, valores: []},
+  {id: 1013, mes:"JULHO", ano:"2025", grupo:"VP031", cota:"435", cpf:"008.878.321-99", telefone:"(67) 99629-7406", nome:"WAGNER", credito:180000, valores: []},
+  {id: 1014, mes:"JULHO", ano:"2025", grupo:"AF326", cota:"421", cpf:"322.259.678-65", telefone:"(35) 99160-6574", nome:"DAIANE", credito:40000, valores: []},
+  {id: 1015, mes:"JULHO", ano:"2025", grupo:"AF396", cota:"227", cpf:"025.453.126-14", telefone:"(35) 99131-1556", nome:"NUBIA", credito:25000, valores: []},
+  {id: 1016, mes:"NOVEMBRO", ano:"2026", grupo:"IP005", cota:"1500", cpf:"111.727.726-73", telefone:"(12) 99722-9171", nome:"LUCAS FORTES", credito:500000, valores: []}
+];
+let dados = JSON.parse(localStorage.getItem(CHAVE) || 'null');
+if(!dados){ dados = INICIAL; localStorage.setItem(CHAVE, JSON.stringify(dados)); }
 let parcelaIdAtual = null;
 let indiceEditando = null;
 const fmt = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -142,7 +147,12 @@ document.getElementById('credito').addEventListener('input', e => mascaraReal(e.
 document.getElementById('cpf').addEventListener('input', e => mascaraCPF(e.target));
 document.getElementById('telefone').addEventListener('input', e => mascaraTelefone(e.target));
 document.getElementById('valorParcelaInput').addEventListener('input', e => mascaraReal(e.target));
-function ordenar(lista){ return lista.sort(MESES_ORDEM_FN); }
+function ordenar(lista){
+  return lista.sort((a,b)=>{
+    if(String(a.ano||"2026") !== String(b.ano||"2026")) return Number(a.ano||2026) - Number(b.ano||2026);
+    return MESES_ORDEM.indexOf(a.mes) - MESES_ORDEM.indexOf(b.mes);
+  });
+}
 function salvar(){
   const mes = document.getElementById('mes').value;
   const ano = document.getElementById('ano').value;
@@ -165,7 +175,7 @@ function salvar(){
     dados.push({id: Date.now(), mes, ano, grupo, cota, cpf, telefone, nome, credito, valores: []});
   }
   dados = ordenar(dados);
-  localStorage.setItem('vendas_limpo', JSON.stringify(dados));
+  localStorage.setItem(CHAVE, JSON.stringify(dados));
   limparForm(); render();
 }
 function limparForm(){ ['grupo','cota','cpf','telefone','nome','credito'].forEach(id=> document.getElementById(id).value=''); }
@@ -242,7 +252,7 @@ function confirmarParcela(){
   } else {
     d.valores.push(valor);
   }
-  localStorage.setItem('vendas_limpo', JSON.stringify(dados));
+  localStorage.setItem(CHAVE, JSON.stringify(dados));
   fecharModal();
   render();
 }
@@ -250,7 +260,7 @@ function removerQuadradinho(id, index){
   if(!confirm('Excluir esse valor de comissão?')) return;
   const d = dados.find(x=>x.id===id);
   d.valores.splice(index, 1);
-  localStorage.setItem('vendas_limpo', JSON.stringify(dados));
+  localStorage.setItem(CHAVE, JSON.stringify(dados));
   render();
 }
 function editar(id){
