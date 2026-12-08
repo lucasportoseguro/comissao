@@ -6,13 +6,13 @@
 <title>Vendas por Mês</title>
 <style>
   *{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
-  body{margin:0;background:#f1f5f9;color:#0f172a;padding:16px;padding-bottom:80px}
+  body{margin:0;background:#f1f5f9;color:#0f172a;padding:12px;padding-bottom:80px}
   .container{max-width:1300px;margin:0 auto}
-  h1{font-size:22px;margin:4px 0 16px}
-  .form{background:#fff;padding:16px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:16px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+  h1{font-size:22px;margin:4px 0 12px}
+  .form{background:#fff;padding:14px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
   label{font-size:12px;font-weight:700;color:#475569;display:block;margin-bottom:4px}
-  input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff;font-family:inherit;text-transform:uppercase}
+  input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff;font-family:inherit;text-transform:uppercase}
   input::placeholder,textarea::placeholder{text-transform:none}
   textarea{resize:vertical;min-height:70px}
   .btn{border:0;padding:11px 16px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px}
@@ -39,23 +39,24 @@
   .resumo-titulo{font-size:13px;font-weight:800;margin:0 0 8px;color:#334155}
   .table-wrap{background:#fff;border-radius:12px;overflow:auto;box-shadow:0 1px 3px rgba(0,0,0,.08)}
   table{width:100%;border-collapse:collapse;min-width:1200px;font-size:13px}
-  th{background:#0f172a;color:#fff;text-align:left;padding:10px;white-space:nowrap}
-  td{padding:10px;border-bottom:1px solid #e2e8f0;vertical-align:middle}
-  .mes{font-weight:800;background:#dbeafe;color:#1e40af;padding:6px 10px;border-radius:20px;display:inline-block;text-transform:uppercase;font-size:12px;white-space:nowrap}
-  .tipo-imovel{background:#dcfce7;color:#166534;padding:5px 9px;border-radius:20px;font-weight:800;font-size:11px;white-space:nowrap}
-  .tipo-auto{background:#dbeafe;color:#1e40af;padding:5px 9px;border-radius:20px;font-weight:800;font-size:11px;white-space:nowrap}
+  th{background:#0f172a;color:#fff;text-align:left;padding:8px;white-space:nowrap;font-size:12px}
+  td{padding:4px 8px;border-bottom:1px solid #e2e8f0;vertical-align:middle}
+  .mes{font-weight:800;background:#dbeafe;color:#1e40af;padding:3px 8px;border-radius:20px;display:inline-block;text-transform:uppercase;font-size:11px;white-space:nowrap}
+  .tipo-imovel{background:#dcfce7;color:#166534;padding:3px 7px;border-radius:20px;font-weight:800;font-size:11px;white-space:nowrap}
+  .tipo-auto{background:#dbeafe;color:#1e40af;padding:3px 7px;border-radius:20px;font-weight:800;font-size:11px;white-space:nowrap}
   .tipo-vazio{color:#94a3b8;font-size:13px}
-  .actions button{border:0;padding:10px 8px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:700;display:block;width:100%;margin-bottom:4px;text-align:left}
-  .edit{background:#dbeafe;color:#1d4ed8}
-  .plus{background:#16a34a !important;color:#fff !important;padding:14px 10px !important;font-size:16px !important;font-weight:900 !important;border-radius:10px !important;box-shadow:0 3px 8px rgba(22,163,74,.4) !important;text-align:center !important;margin-top:8px}
-  .del{background:#fee2e2;color:#dc2626}
-  .boxes{display:flex;flex-wrap:wrap;gap:4px;max-width:300px}
-  .box{background:#dcfce7;border:1px solid #86efac;color:#166534;padding:3px 5px;border-radius:5px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;line-height:1.2}
+  .actions{display:flex;flex-direction:column;gap:3px}
+  .actions button{border:0;border-radius:6px;cursor:pointer;font-weight:700;display:block;width:100%;text-align:center}
+  .edit{background:#dbeafe;color:#1d4ed8;padding:4px 6px !important;font-size:11px !important;font-weight:600 !important}
+  .plus{background:#16a34a !important;color:#fff !important;padding:8px 10px !important;font-size:14px !important;font-weight:900 !important;border-radius:8px !important;box-shadow:0 2px 5px rgba(22,163,74,.35) !important}
+  .del{background:#fee2e2;color:#dc2626;padding:4px 6px !important;font-size:11px !important;font-weight:600 !important}
+  .boxes{display:flex;flex-wrap:wrap;gap:3px;max-width:300px}
+  .box{background:#dcfce7;border:1px solid #86efac;color:#166534;padding:2px 4px;border-radius:5px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;line-height:1.2}
   .box small{font-weight:600;font-size:9px;opacity:.7}
   .box button{border:0;background:transparent;cursor:pointer;padding:0 1px;font-size:11px;line-height:1;width:auto;display:inline}
   .box .btn-edit-box{color:#1d4ed8}
   .box .btn-del-box{color:#dc2626;font-weight:800}
-  .total-box{margin-top:6px;font-size:13px}
+  .total-box{margin-top:1px;font-size:12px;line-height:1.2}
   .overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:99;padding:16px}
   .overlay.open{display:flex}
   .modal{background:#fff;width:100%;max-width:360px;border-radius:14px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
@@ -77,16 +78,16 @@
   .row-btns button{flex:1;padding:9px;border:0;border-radius:8px;font-weight:800;cursor:pointer;font-size:13px}
   .btn-reativar{background:#16a34a;color:#fff}
   .btn-definitivo{background:#fee2e2;color:#dc2626}
-  .nome-wrap{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
-  .switch{position:relative;display:inline-block;width:44px;height:24px;flex-shrink:0}
+  .nome-wrap{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+  .switch{position:relative;display:inline-block;width:36px;height:20px;flex-shrink:0}
   .switch input{opacity:0;width:0;height:0}
   .slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#dc2626;transition:.2s;border-radius:24px}
-  .slider:before{position:absolute;content:"";height:18px;width:18px;left:3px;bottom:3px;background:#fff;transition:.2s;border-radius:50%}
+  .slider:before{position:absolute;content:"";height:14px;width:14px;left:3px;bottom:3px;background:#fff;transition:.2s;border-radius:50%}
   .switch input:checked + .slider{background:#16a34a}
-  .switch input:checked + .slider:before{transform:translateX(20px)}
-  .switch-label{font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase}
-  .nome-ativo{color:#16a34a;font-weight:800}
-  .nome-cancelado{background:#dc2626;color:#fff !important;padding:6px 12px;border-radius:20px;font-weight:800;display:inline-block;white-space:nowrap}
+  .switch input:checked + .slider:before{transform:translateX(16px)}
+  .switch-label{font-size:9px;font-weight:800;color:#64748b;text-transform:uppercase;line-height:1}
+  .nome-ativo{color:#16a34a;font-weight:800;font-size:13px;line-height:1.2}
+  .nome-cancelado{background:#dc2626;color:#fff !important;padding:3px 8px;border-radius:20px;font-weight:800;display:inline-block;white-space:nowrap;font-size:12px}
   .linha-cancelada{opacity:.95}
   .linha-cancelada td{ background:#fef2f2 }
 </style>
@@ -197,8 +198,8 @@
 </div>
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-const CHAVE = 'vendas_final_v27';
-const CHAVE_EXCLUIDOS = 'vendas_excluidos_v27';
+const CHAVE = 'vendas_final_v28';
+const CHAVE_EXCLUIDOS = 'vendas_excluidos_v28';
 const INICIAL = [
   {id: 1001, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: [], tipo:"", ativo:true},
   {id: 1002, mes:"MAIO", ano:"2025", grupo:"I0426", cota:"489", cpf:"401.018.168-04", telefone:"(16) 99463-1595", nome:"MAYCON", credito:150000, valores: [], tipo:"", ativo:true},
