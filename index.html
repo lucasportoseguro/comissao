@@ -209,9 +209,8 @@
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-const CHAVE = 'vendas_final_v23';
-const CHAVE_EXCLUIDOS = 'vendas_excluidos_v23';
-// TODOS OS GRUPOS EM MAIÚSCULO
+const CHAVE = 'vendas_final_v24';
+const CHAVE_EXCLUIDOS = 'vendas_excluidos_v24';
 const INICIAL = [
   {id: 1001, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: [], tipo:"", ativo:true},
   {id: 1002, mes:"MAIO", ano:"2025", grupo:"I0426", cota:"489", cpf:"401.018.168-04", telefone:"(16) 99463-1595", nome:"MAYCON", credito:150000, valores: [], tipo:"", ativo:true},
@@ -435,7 +434,6 @@ const INICIAL = [
 ];
 let dados = JSON.parse(localStorage.getItem(CHAVE) || 'null');
 if(!dados){ dados = INICIAL; localStorage.setItem(CHAVE, JSON.stringify(dados)); }
-// Força tudo para MAIÚSCULO ao carregar - corrige antigos salvos em minúsculo
 dados.forEach(d=>{
   if(d.grupo) d.grupo = String(d.grupo).toUpperCase();
   if(d.ativo===undefined) d.ativo=true;
@@ -490,7 +488,6 @@ document.getElementById('credito').addEventListener('input', e => mascaraReal(e.
 document.getElementById('cpf').addEventListener('input', e => mascaraCPF(e.target));
 document.getElementById('telefone').addEventListener('input', e => mascaraTelefone(e.target));
 document.getElementById('valorParcelaInput').addEventListener('input', e => mascaraReal(e.target));
-// Grupo sempre maiúsculo enquanto digita
 document.getElementById('grupo').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase(); });
 function ordenar(lista){
   return lista.sort((a,b)=>{
@@ -790,30 +787,43 @@ async function processarMapa(){
   }
   document.getElementById('btnMapa').disabled = false;
 }
+// CORREÇÃO I x 1 - normaliza grupo
+function normalizarGrupo(g){
+  let s = String(g || '').toUpperCase().trim();
+  s = s.replace(/O/g,'0').replace(/Q/g,'0').replace(/S/g,'5').replace(/B/g,'8');
+  // Tira letras do começo e o 1 que é na verdade o I: I0481, 10481, L0481 -> 0481
+  // Se começa com 1 + 4 dígitos, tira o 1
+  if(/^[1IIL\|]?\d{4}$/.test(s.replace(/[^A-Z0-9]/g,''))) {
+    // deixa só números
+  }
+  let soNumeros = s.replace(/[^0-9]/g,'');
+  // Caso 10481 (5 dígitos começando com 1) -> 0481
+  if(soNumeros.length===5 && soNumeros[0]==='1') soNumeros = soNumeros.slice(1);
+  // Caso I0481 -> já virou 0481 nos números
+  soNumeros = soNumeros.replace(/^0+/,'');
+  return soNumeros;
+}
 function interpretarMapa(texto){
   const linhas = texto.split('\n');
   importacaoPendente = [];
   let naoAchados = [];
   const vistos = new Set();
   linhas.forEach(linha=>{
-    let m = linha.match(/(\d{4,5})\s*\/\s*(\d{1,4})\D+([\d\.]+,\d{2})\s*$/);
+    let m = linha.match(/([A-Z0-9\|]{3,6})\s*\/\s*(\d{1,4})\D+([\d\.]+,\d{2})\s*$/i);
     if(!m){
-      const m2 = linha.match(/(\d{4,5})\s+(\d{1,4})\s+.*([\d\.]+,\d{2})\s*$/);
+      const m2 = linha.match(/([A-Z0-9\|]{3,6})\s+(\d{1,4})\s+.*([\d\.]+,\d{2})\s*$/i);
       if(m2) m = m2;
     }
     if(!m) return;
     let grupoOCR = m[1];
-    if(grupoOCR.length===5 && grupoOCR[0]==='1') grupoOCR = grupoOCR.slice(1);
     const cotaOCR = m[2].trim();
     const valor = parseFloat(m[3].replace(/\./g,'').replace(',','.'));
     if(!valor || valor < 20) return;
-    const chave = grupoOCR + '/' + cotaOCR + '/' + valor;
+    const chave = normalizarGrupo(grupoOCR) + '/' + cotaOCR + '/' + valor;
     if(vistos.has(chave)) return;
     vistos.add(chave);
     const cliente = dados.find(d=>{
-      const numGrupoSistema = (d.grupo||'').replace(/\D/g,'').replace(/^0+/,'');
-      const numGrupoOCR = grupoOCR.replace(/^0+/,'');
-      return numGrupoSistema === numGrupoOCR && String(d.cota).trim() === cotaOCR;
+      return normalizarGrupo(d.grupo) === normalizarGrupo(grupoOCR) && String(d.cota).trim() === cotaOCR;
     });
     if(cliente){
       importacaoPendente.push({id: cliente.id, nome: cliente.nome, grupo: cliente.grupo, cota: cliente.cota, valor});
