@@ -137,11 +137,12 @@
   </div>
   <div class="import-box">
     <h3>📸 Importar Mapa de Comissão</h3>
-    <p>Tire foto do mapa, ele lê Grupo/Cota + $ Parcela e lança sozinho. O resto é ignorado. Confira na prévia antes de confirmar.</p>
+    <p>Tire foto do mapa, ele lê Grupo/Cota + $ Parcela e lança sozinho. Se a mesma cota tiver 2 parcelas no mesmo mês, ele lança as 2. Confira na prévia antes de confirmar.</p>
     <input type="file" id="inputMapa" accept="image/*">
     <button class="btn btn-primary" style="margin-top:10px" onclick="processarMapa()" id="btnMapa">Ler Foto e Pré-visualizar</button>
     <div id="statusMapa" style="font-size:13px;color:#475569;margin-top:8px"></div>
     <div id="previewMapa" style="margin-top:12px"></div>
+    <pre id="debugOCR" style="display:none;background:#0f172a;color:#fff;padding:12px;border-radius:8px;font-size:11px;white-space:pre-wrap;margin-top:10px;max-height:200px;overflow:auto"></pre>
   </div>
   <div id="resumoWrap" style="display:none">
     <p class="resumo-titulo" id="resumoTitulo">Resumo do mês</p>
@@ -209,8 +210,8 @@
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-const CHAVE = 'vendas_final_v24';
-const CHAVE_EXCLUIDOS = 'vendas_excluidos_v24';
+const CHAVE = 'vendas_final_v25';
+const CHAVE_EXCLUIDOS = 'vendas_excluidos_v25';
 const INICIAL = [
   {id: 1001, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: [], tipo:"", ativo:true},
   {id: 1002, mes:"MAIO", ano:"2025", grupo:"I0426", cota:"489", cpf:"401.018.168-04", telefone:"(16) 99463-1595", nome:"MAYCON", credito:150000, valores: [], tipo:"", ativo:true},
@@ -787,60 +788,65 @@ async function processarMapa(){
   }
   document.getElementById('btnMapa').disabled = false;
 }
-// CORREÇÃO I x 1 - normaliza grupo
 function normalizarGrupo(g){
   let s = String(g || '').toUpperCase().trim();
   s = s.replace(/O/g,'0').replace(/Q/g,'0').replace(/S/g,'5').replace(/B/g,'8');
-  // Tira letras do começo e o 1 que é na verdade o I: I0481, 10481, L0481 -> 0481
-  // Se começa com 1 + 4 dígitos, tira o 1
-  if(/^[1IIL\|]?\d{4}$/.test(s.replace(/[^A-Z0-9]/g,''))) {
-    // deixa só números
-  }
   let soNumeros = s.replace(/[^0-9]/g,'');
-  // Caso 10481 (5 dígitos começando com 1) -> 0481
   if(soNumeros.length===5 && soNumeros[0]==='1') soNumeros = soNumeros.slice(1);
-  // Caso I0481 -> já virou 0481 nos números
   soNumeros = soNumeros.replace(/^0+/,'');
   return soNumeros;
 }
 function interpretarMapa(texto){
-  const linhas = texto.split('\n');
+  document.getElementById('debugOCR').innerText = "Texto lido:\n" + texto;
+  document.getElementById('debugOCR').style.display = 'block';
   importacaoPendente = [];
   let naoAchados = [];
   const vistos = new Set();
+  const linhas = texto.split('\n');
   linhas.forEach(linha=>{
-    let m = linha.match(/([A-Z0-9\|]{3,6})\s*\/\s*(\d{1,4})\D+([\d\.]+,\d{2})\s*$/i);
-    if(!m){
-      const m2 = linha.match(/([A-Z0-9\|]{3,6})\s+(\d{1,4})\s+.*([\d\.]+,\d{2})\s*$/i);
-      if(m2) m = m2;
-    }
-    if(!m) return;
-    let grupoOCR = m[1];
-    const cotaOCR = m[2].trim();
-    const valor = parseFloat(m[3].replace(/\./g,'').replace(',','.'));
+    // Linha do mapa: GRUPO / COTA  $CONTRATO  TParc  #Parc  $Parcela
+    // Ex: 10481 / 225  70.000,00  6  5  70,00
+    // Pega todos os valores com vírgula (dinheiro) e todos os números
+    const valoresDinheiro = linha.match(/[\d\.]+,\d{2}/g) || [];
+    if(valoresDinheiro.length < 1) return;
+    const parcelaStr = valoresDinheiro[valoresDinheiro.length - 1];
+    const valor = parseFloat(parcelaStr.replace(/\./g,'').replace(',','.'));
     if(!valor || valor < 20) return;
-    const chave = normalizarGrupo(grupoOCR) + '/' + cotaOCR + '/' + valor;
-    if(vistos.has(chave)) return;
-    vistos.add(chave);
+    // Pega grupo e cota no começo da linha
+    let mGrupo = linha.match(/([A-Z0-9\|]{3,6})\s*[\/\-\|7lI]?\s*(\d{1,4})/i);
+    if(!mGrupo) return;
+    let grupoOCR = mGrupo[1];
+    let cotaOCR = mGrupo[2].trim();
+    // Pega o #Parc: é o número antes do $Parcela, depois do TParc
+    // Números inteiros na linha: [grupo, cota, ..., TParc, #Parc]
+    const inteiros = linha.replace(/[\d\.]+,\d{2}/g,' ').match(/\d+/g) || [];
+    // inteiros = [10481, 225, 6, 5] -> último é #Parc
+    let numParcela = inteiros.length >= 4 ? inteiros[inteiros.length-1] : '';
+    // Se não conseguiu pegar #Parc, usa só grupo/cota/valor mas permite duplicar
+    // Chave agora inclui #Parc: TATIANE 225 #5 70,00 é diferente de TATIANE 225 #6 87,50
+    // E TATIANE 225 #5 70,00 repetido 2x por erro do leitor é bloqueado
+    const chave = normalizarGrupo(grupoOCR) + '/' + cotaOCR + '/#' + numParcela + '/' + valor;
+    if(numParcela && vistos.has(chave)) return;
+    if(numParcela) vistos.add(chave);
     const cliente = dados.find(d=>{
-      return normalizarGrupo(d.grupo) === normalizarGrupo(grupoOCR) && String(d.cota).trim() === cotaOCR;
+      return normalizarGrupo(d.grupo) === normalizarGrupo(grupoOCR) && String(d.cota).trim() === String(cotaOCR).trim();
     });
     if(cliente){
-      importacaoPendente.push({id: cliente.id, nome: cliente.nome, grupo: cliente.grupo, cota: cliente.cota, valor});
+      importacaoPendente.push({id: cliente.id, nome: cliente.nome, grupo: cliente.grupo, cota: cliente.cota, valor, numParcela});
     } else {
-      naoAchados.push(grupoOCR + ' / ' + cotaOCR + ' -> ' + m[3]);
+      naoAchados.push(grupoOCR + ' / ' + cotaOCR + ' #' + numParcela + ' -> ' + parcelaStr);
     }
   });
   if(!importacaoPendente.length){
-    document.getElementById('statusMapa').innerText = 'Nenhuma linha encontrada. Tenta tirar a foto mais reta e com mais luz.';
+    document.getElementById('statusMapa').innerText = 'Nenhuma linha encontrada. Olha embaixo o que ele leu de verdade.';
     document.getElementById('previewMapa').innerHTML = '';
     return;
   }
-  document.getElementById('statusMapa').innerText = `Achei ${importacaoPendente.length} comissões. Confira antes de confirmar:`;
+  document.getElementById('statusMapa').innerText = `Achei ${importacaoPendente.length} comissões. Se a mesma cliente tiver 2 parcelas, vai aparecer 2 vezes, é normal. Confira antes de confirmar:`;
   document.getElementById('previewMapa').innerHTML = `
     <table style="min-width:100%;font-size:13px">
-      <tr><th>Cliente</th><th>Grupo / Cota</th><th>Comissão</th></tr>
-      ${importacaoPendente.map(p=>`<tr><td><b>${p.nome}</b></td><td>${p.grupo} / ${p.cota}</td><td style="color:#16a34a"><b>${fmt(p.valor)}</b></td></tr>`).join('')}
+      <tr><th>Cliente</th><th>Grupo / Cota</th><th># Parc</th><th>Comissão</th></tr>
+      ${importacaoPendente.map(p=>`<tr><td><b>${p.nome}</b></td><td>${p.grupo} / ${p.cota}</td><td>${p.numParcela || '-'}</td><td style="color:#16a34a"><b>${fmt(p.valor)}</b></td></tr>`).join('')}
     </table>
     <p style="font-size:12px;color:#dc2626">${naoAchados.length ? 'Não achados: ' + naoAchados.join(' | ') : ''}</p>
     <button class="btn btn-primary" onclick="confirmarImportacao()">✅ Confirmar e Lançar Tudo</button>
