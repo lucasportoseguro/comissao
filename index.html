@@ -88,6 +88,9 @@
   .nome-cancelado{background:#dc2626;color:#fff !important;padding:6px 12px;border-radius:20px;font-weight:800;display:inline-block;white-space:nowrap}
   .linha-cancelada{opacity:.95}
   .linha-cancelada td{ background:#fef2f2 }
+  .import-box{background:#fff;padding:16px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:14px}
+  .import-box h3{margin:0 0 4px}
+  .import-box p{margin:0 0 10px;color:#64748b;font-size:13px}
 </style>
 </head>
 <body>
@@ -130,6 +133,14 @@
     <select id="filtroStatus" onchange="render()"><option value="">Todos - Ativos + Cancelados</option><option value="ativo">Só Ativos</option><option value="cancelado">Só Cancelados</option></select>
     <input id="busca" placeholder="🔍 Buscar..." oninput="render()">
     <button class="btn btn-export" onclick="exportarCSV()">⬇ Exportar</button>
+  </div>
+  <div class="import-box">
+    <h3>📸 Importar Mapa de Comissão</h3>
+    <p>Tire foto do mapa, ele lê Grupo/Cota + $ Parcela e lança sozinho. O resto é ignorado. Confira na prévia antes de confirmar.</p>
+    <input type="file" id="inputMapa" accept="image/*">
+    <button class="btn btn-primary" style="margin-top:10px" onclick="processarMapa()" id="btnMapa">Ler Foto e Pré-visualizar</button>
+    <div id="statusMapa" style="font-size:13px;color:#475569;margin-top:8px"></div>
+    <div id="previewMapa" style="margin-top:12px"></div>
   </div>
   <div id="resumoWrap" style="display:none">
     <p class="resumo-titulo" id="resumoTitulo">Resumo do mês</p>
@@ -194,10 +205,11 @@
     <button class="btn btn-cancel" style="display:block" onclick="fecharCancelados()">Fechar</button>
   </div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-const CHAVE = 'vendas_final_v21';
-const CHAVE_EXCLUIDOS = 'vendas_excluidos_v21';
+const CHAVE = 'vendas_final_v22';
+const CHAVE_EXCLUIDOS = 'vendas_excluidos_v22';
 const INICIAL = [
   {id: 1001, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: [], tipo:"", ativo:true},
   {id: 1002, mes:"MAIO", ano:"2025", grupo:"I0426", cota:"489", cpf:"401.018.168-04", telefone:"(16) 99463-1595", nome:"MAYCON", credito:150000, valores: [], tipo:"", ativo:true},
@@ -439,6 +451,7 @@ let excluidos = JSON.parse(localStorage.getItem(CHAVE_EXCLUIDOS) || '[]');
 let parcelaIdAtual = null;
 let indiceEditando = null;
 let excluirIdAtual = null;
+let importacaoPendente = [];
 const fmt = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 function somaValores(d){ return (d.valores || []).reduce((a,b)=>a+b,0); }
 function mascaraReal(input){
@@ -747,6 +760,88 @@ function fecharCancelados(){ document.getElementById('overlayCancelados').classL
 function reativarCancelado(id){
   const d = dados.find(x=>x.id===id);
   if(d){ d.ativo = true; localStorage.setItem(CHAVE, JSON.stringify(dados)); render(); abrirCancelados(); }
+}
+// --- IMPORTAR MAPA DE COMISSÃO POR FOTO ---
+async function processarMapa(){
+  const file = document.getElementById('inputMapa').files[0];
+  if(!file){ alert('Escolha a foto do mapa primeiro'); return; }
+  document.getElementById('statusMapa').innerText = '⏳ Lendo foto... pode levar 20-40 segundos, não feche...';
+  document.getElementById('btnMapa').disabled = true;
+  try{
+    const { data:{ text } } = await Tesseract.recognize(file, 'por', { logger: m => {
+      if(m.status==='recognizing text') document.getElementById('statusMapa').innerText = '⏳ Lendo foto... ' + Math.round(m.progress*100) + '%';
+    }});
+    console.log(text);
+    interpretarMapa(text);
+  }catch(e){
+    alert('Não consegui ler a foto. Tenta tirar mais reta e com mais luz.');
+    document.getElementById('statusMapa').innerText = '';
+  }
+  document.getElementById('btnMapa').disabled = false;
+}
+function interpretarMapa(texto){
+  const linhas = texto.split('\n');
+  importacaoPendente = [];
+  let naoAchados = [];
+  linhas.forEach(linha=>{
+    // Padrão 1: 10481 / 225 ... 70,00  (último valor é $ Parcela)
+    let m = linha.match(/(\d{4,5})\s*\/\s*(\d{1,4})\D+([\d\.]+,\d{2})\s*$/);
+    // Padrão 2: sem barra, ex: 10513 409 ... 520,00
+    if(!m){
+      const m2 = linha.match(/(\d{4,5})\s+(\d{1,4})\s+.*([\d\.]+,\d{2})\s*$/);
+      if(m2) m = m2;
+    }
+    if(!m) return;
+    let grupoOCR = m[1];
+    if(grupoOCR.length===5 && grupoOCR[0]==='1') grupoOCR = grupoOCR.slice(1);
+    const cotaOCR = m[2].trim();
+    const valor = parseFloat(m[3].replace(/\./g,'').replace(',','.'));
+    if(!valor) return;
+    const cliente = dados.find(d=>{
+      const numGrupoSistema = (d.grupo||'').replace(/\D/g,'').replace(/^0+/,'');
+      const numGrupoOCR = grupoOCR.replace(/^0+/,'');
+      return numGrupoSistema === numGrupoOCR && String(d.cota).trim() === cotaOCR;
+    });
+    if(cliente){
+      importacaoPendente.push({id: cliente.id, nome: cliente.nome, grupo: cliente.grupo, cota: cliente.cota, valor});
+    } else {
+      naoAchados.push(grupoOCR + ' / ' + cotaOCR + ' -> ' + m[3]);
+    }
+  });
+  if(!importacaoPendente.length){
+    document.getElementById('statusMapa').innerText = 'Nenhuma linha encontrada. Tenta tirar a foto mais reta e com mais luz.';
+    document.getElementById('previewMapa').innerHTML = '';
+    return;
+  }
+  document.getElementById('statusMapa').innerText = `Achei ${importacaoPendente.length} comissões. Confira antes de confirmar:`;
+  document.getElementById('previewMapa').innerHTML = `
+    <table style="min-width:100%;font-size:13px">
+      <tr><th>Cliente</th><th>Grupo / Cota</th><th>Comissão</th></tr>
+      ${importacaoPendente.map(p=>`<tr><td><b>${p.nome}</b></td><td>${p.grupo} / ${p.cota}</td><td style="color:#16a34a"><b>${fmt(p.valor)}</b></td></tr>`).join('')}
+    </table>
+    <p style="font-size:12px;color:#dc2626">${naoAchados.length ? 'Não achados: ' + naoAchados.join(' | ') : ''}</p>
+    <button class="btn btn-primary" onclick="confirmarImportacao()">✅ Confirmar e Lançar Tudo</button>
+    <button class="btn btn-cancel" style="display:block" onclick="cancelarImportacao()">Cancelar</button>
+  `;
+}
+function confirmarImportacao(){
+  importacaoPendente.forEach(p=>{
+    const d = dados.find(x=>x.id===p.id);
+    if(!d) return;
+    if(!Array.isArray(d.valores)) d.valores = [];
+    d.valores.push(p.valor);
+  });
+  localStorage.setItem(CHAVE, JSON.stringify(dados));
+  importacaoPendente = [];
+  document.getElementById('previewMapa').innerHTML = '<p style="color:#16a34a;font-weight:800">✅ Lançado! Veja na tabela as comissões adicionadas.</p>';
+  document.getElementById('statusMapa').innerText = '';
+  document.getElementById('inputMapa').value = '';
+  render();
+}
+function cancelarImportacao(){
+  importacaoPendente = [];
+  document.getElementById('previewMapa').innerHTML = '';
+  document.getElementById('statusMapa').innerText = 'Importação cancelada.';
 }
 function exportarCSV(){
   if(!dados.length){alert('Nada para exportar');return;}
