@@ -12,7 +12,8 @@
   .form{background:#fff;padding:16px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:16px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
   label{font-size:12px;font-weight:700;color:#475569;display:block;margin-bottom:4px}
-  input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff;font-family:inherit}
+  input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff;font-family:inherit;text-transform:uppercase}
+  input::placeholder,textarea::placeholder{text-transform:none}
   textarea{resize:vertical;min-height:70px}
   .btn{border:0;padding:11px 16px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px}
   .btn-primary{background:#16a34a;color:#fff;width:100%;margin-top:12px}
@@ -115,7 +116,7 @@
           <option>2025</option><option>2026</option><option>2027</option><option>2028</option><option>2029</option><option>2030</option><option>2031</option><option>2032</option><option>2033</option><option>2034</option><option>2035</option>
         </select>
       </div>
-      <div><label>GRUPO *</label><input id="grupo" placeholder="Ex: I0424"></div>
+      <div><label>GRUPO *</label><input id="grupo" placeholder="Ex: I0424" style="text-transform:uppercase"></div>
       <div><label>COTA *</label><input id="cota" placeholder="Ex: 893"></div>
       <div><label>CPF / CNPJ *</label><input id="cpf" placeholder="000.000.000-00" inputmode="numeric" maxlength="18"></div>
       <div><label>TELEFONE *</label><input id="telefone" placeholder="(35) 99999-9999" inputmode="numeric" maxlength="15"></div>
@@ -208,8 +209,9 @@
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-const CHAVE = 'vendas_final_v22';
-const CHAVE_EXCLUIDOS = 'vendas_excluidos_v22';
+const CHAVE = 'vendas_final_v23';
+const CHAVE_EXCLUIDOS = 'vendas_excluidos_v23';
+// TODOS OS GRUPOS EM MAIÚSCULO
 const INICIAL = [
   {id: 1001, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: [], tipo:"", ativo:true},
   {id: 1002, mes:"MAIO", ano:"2025", grupo:"I0426", cota:"489", cpf:"401.018.168-04", telefone:"(16) 99463-1595", nome:"MAYCON", credito:150000, valores: [], tipo:"", ativo:true},
@@ -426,15 +428,22 @@ const INICIAL = [
   {id: 1213, mes:"NOVEMBRO", ano:"2026", grupo:"IP008", cota:"1516", cpf:"551.233.446-45", telefone:"(11) 91986-4172", nome:"Victor - Filho Elifi", credito:120000, valores: [], tipo:"", ativo:true},
   {id: 1214, mes:"NOVEMBRO", ano:"2026", grupo:"S/GRUPO", cota:"S/COTA", cpf:"", telefone:"", nome:"Joyce(Filha juliana indicação)", credito:300000, valores: [], tipo:"", ativo:true},
   {id: 1215, mes:"DEZEMBRO", ano:"2026", grupo:"I0527", cota:"580", cpf:"325.803.758-21", telefone:"(19) 99940-6251", nome:"LUCELIA E CLOVIS", credito:100000, valores: [], tipo:"", ativo:true},
-  {id: 1216, mes:"DEZEMBRO", ano:"2026", grupo:"ip010", cota:"2341", cpf:"035.876.346-02", telefone:"", nome:"Sandra", credito:150000, valores: [], tipo:"", ativo:true},
-  {id: 1217, mes:"DEZEMBRO", ano:"2026", grupo:"ip010", cota:"1276", cpf:"418.077.878-50", telefone:"", nome:"Carlos josé(Cell CLAYTON)", credito:200000, valores: [], tipo:"", ativo:true},
-  {id: 1218, mes:"DEZEMBRO", ano:"2026", grupo:"ip012", cota:"2276", cpf:"", telefone:"", nome:"Joel(Cell Camila)", credito:400000, valores: [], tipo:"", ativo:true},
+  {id: 1216, mes:"DEZEMBRO", ano:"2026", grupo:"IP010", cota:"2341", cpf:"035.876.346-02", telefone:"", nome:"Sandra", credito:150000, valores: [], tipo:"", ativo:true},
+  {id: 1217, mes:"DEZEMBRO", ano:"2026", grupo:"IP010", cota:"1276", cpf:"418.077.878-50", telefone:"", nome:"Carlos josé(Cell CLAYTON)", credito:200000, valores: [], tipo:"", ativo:true},
+  {id: 1218, mes:"DEZEMBRO", ano:"2026", grupo:"IP012", cota:"2276", cpf:"", telefone:"", nome:"Joel(Cell Camila)", credito:400000, valores: [], tipo:"", ativo:true},
   {id: 1219, mes:"NOVEMBRO", ano:"2026", grupo:"IP005", cota:"1500", cpf:"111.727.726-73", telefone:"(12) 99722-9171", nome:"LUCAS FORTES", credito:500000, valores: [], tipo:"", ativo:true}
 ];
 let dados = JSON.parse(localStorage.getItem(CHAVE) || 'null');
 if(!dados){ dados = INICIAL; localStorage.setItem(CHAVE, JSON.stringify(dados)); }
-dados.forEach(d=>{ if(d.ativo===undefined) d.ativo=true; if(d.tipo===undefined) d.tipo=""; });
+// Força tudo para MAIÚSCULO ao carregar - corrige antigos salvos em minúsculo
+dados.forEach(d=>{
+  if(d.grupo) d.grupo = String(d.grupo).toUpperCase();
+  if(d.ativo===undefined) d.ativo=true;
+  if(d.tipo===undefined) d.tipo="";
+});
+localStorage.setItem(CHAVE, JSON.stringify(dados));
 let excluidos = JSON.parse(localStorage.getItem(CHAVE_EXCLUIDOS) || '[]');
+excluidos.forEach(d=>{ if(d.grupo) d.grupo = String(d.grupo).toUpperCase(); });
 (function(){
   const hoje = new Date();
   const mesAtual = MESES_ORDEM[hoje.getMonth()];
@@ -481,6 +490,8 @@ document.getElementById('credito').addEventListener('input', e => mascaraReal(e.
 document.getElementById('cpf').addEventListener('input', e => mascaraCPF(e.target));
 document.getElementById('telefone').addEventListener('input', e => mascaraTelefone(e.target));
 document.getElementById('valorParcelaInput').addEventListener('input', e => mascaraReal(e.target));
+// Grupo sempre maiúsculo enquanto digita
+document.getElementById('grupo').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase(); });
 function ordenar(lista){
   return lista.sort((a,b)=>{
     if(String(a.ano||"2026") !== String(b.ano||"2026")) return Number(a.ano||2026) - Number(b.ano||2026);
@@ -666,7 +677,7 @@ function editar(id){
   document.getElementById('tipo').value = d.tipo || '';
   document.getElementById('mes').value = d.mes;
   document.getElementById('ano').value = d.ano || '2026';
-  document.getElementById('grupo').value = d.grupo;
+  document.getElementById('grupo').value = (d.grupo || '').toUpperCase();
   document.getElementById('cota').value = d.cota;
   document.getElementById('cpf').value = d.cpf;
   document.getElementById('telefone').value = d.telefone;
@@ -723,6 +734,7 @@ function fecharLixeira(){ document.getElementById('overlayLixeira').classList.re
 function reativarCliente(index){
   const cliente = excluidos[index];
   const {motivoExclusao, dataExclusao, ...rest} = cliente;
+  if(rest.grupo) rest.grupo = String(rest.grupo).toUpperCase();
   dados.push(rest);
   excluidos.splice(index, 1);
   dados = ordenar(dados);
@@ -761,7 +773,6 @@ function reativarCancelado(id){
   const d = dados.find(x=>x.id===id);
   if(d){ d.ativo = true; localStorage.setItem(CHAVE, JSON.stringify(dados)); render(); abrirCancelados(); }
 }
-// --- IMPORTAR MAPA DE COMISSÃO POR FOTO ---
 async function processarMapa(){
   const file = document.getElementById('inputMapa').files[0];
   if(!file){ alert('Escolha a foto do mapa primeiro'); return; }
@@ -783,10 +794,9 @@ function interpretarMapa(texto){
   const linhas = texto.split('\n');
   importacaoPendente = [];
   let naoAchados = [];
+  const vistos = new Set();
   linhas.forEach(linha=>{
-    // Padrão 1: 10481 / 225 ... 70,00  (último valor é $ Parcela)
     let m = linha.match(/(\d{4,5})\s*\/\s*(\d{1,4})\D+([\d\.]+,\d{2})\s*$/);
-    // Padrão 2: sem barra, ex: 10513 409 ... 520,00
     if(!m){
       const m2 = linha.match(/(\d{4,5})\s+(\d{1,4})\s+.*([\d\.]+,\d{2})\s*$/);
       if(m2) m = m2;
@@ -796,7 +806,10 @@ function interpretarMapa(texto){
     if(grupoOCR.length===5 && grupoOCR[0]==='1') grupoOCR = grupoOCR.slice(1);
     const cotaOCR = m[2].trim();
     const valor = parseFloat(m[3].replace(/\./g,'').replace(',','.'));
-    if(!valor) return;
+    if(!valor || valor < 20) return;
+    const chave = grupoOCR + '/' + cotaOCR + '/' + valor;
+    if(vistos.has(chave)) return;
+    vistos.add(chave);
     const cliente = dados.find(d=>{
       const numGrupoSistema = (d.grupo||'').replace(/\D/g,'').replace(/^0+/,'');
       const numGrupoOCR = grupoOCR.replace(/^0+/,'');
