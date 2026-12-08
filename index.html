@@ -6,7 +6,7 @@
 <title>Vendas por Mês</title>
 <style>
   *{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
-  body{margin:0;background:#f1f5f9;color:#0f172a;padding:16px}
+  body{margin:0;background:#f1f5f9;color:#0f172a;padding:16px;padding-bottom:80px}
   .container{max-width:1300px;margin:0 auto}
   h1{font-size:22px;margin:4px 0 16px}
   .form{background:#fff;padding:16px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:16px}
@@ -42,9 +42,21 @@
   .overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:99;padding:16px}
   .overlay.open{display:flex}
   .modal{background:#fff;width:100%;max-width:360px;border-radius:14px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+  .modal-large{max-width:720px;max-height:85vh;overflow:auto}
   .modal h3{margin:0 0 4px}
   .modal p{margin:0 0 12px;color:#64748b;font-size:13px}
   .modal .btn{width:100%;margin-top:10px}
+  .footer{position:fixed;left:0;right:0;bottom:0;background:#0f172a;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;z-index:50;box-shadow:0 -2px 10px rgba(0,0,0,.2)}
+  .footer span{font-size:13px;color:#cbd5e1}
+  .btn-lixeira{background:#dc2626;color:#fff;border:0;padding:10px 16px;border-radius:8px;font-weight:800;cursor:pointer;font-size:14px}
+  .excluido-item{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:10px}
+  .excluido-item b{font-size:14px}
+  .excluido-item small{color:#64748b;display:block;margin:4px 0}
+  .motivo{background:#fef3c7;border-left:4px solid #f59e0b;padding:8px 10px;border-radius:6px;font-size:13px;margin:8px 0}
+  .row-btns{display:flex;gap:8px}
+  .row-btns button{flex:1;padding:9px;border:0;border-radius:8px;font-weight:800;cursor:pointer;font-size:13px}
+  .btn-reativar{background:#16a34a;color:#fff}
+  .btn-definitivo{background:#fee2e2;color:#dc2626}
 </style>
 </head>
 <body>
@@ -98,6 +110,10 @@
     </table>
   </div>
 </div>
+<div class="footer">
+  <span id="footerInfo">215 clientes ativos</span>
+  <button class="btn-lixeira" onclick="abrirLixeira()">🗑️ Lixeira (<span id="qtdLixeira">0</span>)</button>
+</div>
 <div class="overlay" id="overlay">
   <div class="modal">
     <h3 id="modalTitulo">+ Comissão</h3>
@@ -118,10 +134,18 @@
     <button class="btn btn-cancel" style="display:block" onclick="fecharModalExcluir()">Cancelar</button>
   </div>
 </div>
+<div class="overlay" id="overlayLixeira">
+  <div class="modal modal-large">
+    <h3>🗑️ Lixeira - Clientes Excluídos</h3>
+    <p>Aqui ficam os clientes excluídos. Você pode reativar quando quiser.</p>
+    <div id="listaLixeira"></div>
+    <button class="btn btn-cancel" style="display:block" onclick="fecharLixeira()">Fechar</button>
+  </div>
+</div>
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-const CHAVE = 'vendas_final_v17';
-const CHAVE_EXCLUIDOS = 'vendas_excluidos_v17';
+const CHAVE = 'vendas_final_v18';
+const CHAVE_EXCLUIDOS = 'vendas_excluidos_v18';
 const INICIAL = [
   {id: 1001, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: []},
   {id: 1002, mes:"MAIO", ano:"2025", grupo:"I0426", cota:"489", cpf:"401.018.168-04", telefone:"(16) 99463-1595", nome:"MAYCON", credito:150000, valores: []},
@@ -345,10 +369,25 @@ const INICIAL = [
 ];
 let dados = JSON.parse(localStorage.getItem(CHAVE) || 'null');
 if(!dados){ dados = INICIAL; localStorage.setItem(CHAVE, JSON.stringify(dados)); }
-// Migração: clientes antigos sem tipo viram IMÓVEL
 dados.forEach(d=>{ if(!d.tipo) d.tipo='IMÓVEL'; });
+let excluidos = JSON.parse(localStorage.getItem(CHAVE_EXCLUIDOS) || '[]');
+// --- MÊS e ANO já vêm com o mês/ano atual ---
+(function(){
+  const hoje = new Date();
+  const mesAtual = MESES_ORDEM[hoje.getMonth()];
+  const anoAtual = String(hoje.getFullYear());
+  const selectAno = document.getElementById('ano');
+  if(![...selectAno.options].some(o => o.value === anoAtual)){
+    const opt = document.createElement('option');
+    opt.value = anoAtual; opt.textContent = anoAtual;
+    selectAno.appendChild(opt);
+  }
+  document.getElementById('mes').value = mesAtual;
+  document.getElementById('ano').value = anoAtual;
+})();
 let parcelaIdAtual = null;
 let indiceEditando = null;
+let excluirIdAtual = null;
 const fmt = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 function somaValores(d){ return (d.valores || []).reduce((a,b)=>a+b,0); }
 function mascaraReal(input){
@@ -454,9 +493,12 @@ function render(){
         <div class="total-box">Total: <b style="color:#16a34a">${fmt(total)}</b></div>
         <button class="plus" onclick="abrirModalParcela(${d.id})">+ Comissão</button>
         <button class="edit" onclick="editar(${d.id})">Editar</button>
+        <button class="del" onclick="abrirModalExcluir(${d.id})">🗑️ Excluir</button>
       </td>
     </tr>`
   }).join('') : `<tr><td colspan="9" style="text-align:center;padding:20px">Nenhuma venda. Adicione acima 👆</td></tr>`;
+  document.getElementById('qtdLixeira').innerText = excluidos.length;
+  document.getElementById('footerInfo').innerText = dados.length + ' clientes ativos';
 }
 function abrirModalParcela(id){
   const d = dados.find(x=>x.id===id);
@@ -519,6 +561,67 @@ function editar(id){
   document.getElementById('btnCancelar').style.display='block';
   window.scrollTo({top:0,behavior:'smooth'});
 }
+function abrirModalExcluir(id){
+  const d = dados.find(x=>x.id===id);
+  excluirIdAtual = id;
+  document.getElementById('excluirTitulo').innerText = `Excluir - ${d.nome}`;
+  document.getElementById('excluirSub').innerText = `Grupo ${d.grupo} / Cota ${d.cota}. Informe o motivo, é obrigatório.`;
+  document.getElementById('motivoExclusao').value = '';
+  document.getElementById('overlayExcluir').classList.add('open');
+  setTimeout(()=> document.getElementById('motivoExclusao').focus(), 100);
+}
+function fecharModalExcluir(){ document.getElementById('overlayExcluir').classList.remove('open'); excluirIdAtual = null; }
+function confirmarExclusao(){
+  const motivo = document.getElementById('motivoExclusao').value.trim();
+  if(!motivo || motivo.length < 3){ alert('Descreva o motivo da exclusão para salvar. Ex: cliente desistiu, duplicado...'); return; }
+  const idx = dados.findIndex(x=>x.id===excluirIdAtual);
+  if(idx === -1) return;
+  const cliente = dados[idx];
+  excluidos.push({...cliente, motivoExclusao: motivo, dataExclusao: new Date().toLocaleString('pt-BR')});
+  dados.splice(idx, 1);
+  localStorage.setItem(CHAVE, JSON.stringify(dados));
+  localStorage.setItem(CHAVE_EXCLUIDOS, JSON.stringify(excluidos));
+  fecharModalExcluir();
+  render();
+}
+function abrirLixeira(){
+  const lista = document.getElementById('listaLixeira');
+  if(!excluidos.length){
+    lista.innerHTML = '<p style="text-align:center;color:#64748b;padding:20px">Lixeira vazia. Nenhum cliente excluído.</p>';
+  } else {
+    lista.innerHTML = excluidos.map((c,i)=>`
+      <div class="excluido-item">
+        <b>${c.nome}</b> - ${c.tipo || 'IMÓVEL'} - ${c.mes} / ${c.ano}
+        <small>Grupo ${c.grupo} | Cota ${c.cota} | CPF ${c.cpf || '-'} | Tel ${c.telefone || '-'} | Crédito ${fmt(c.credito)}</small>
+        <div class="motivo"><b>Motivo:</b> ${c.motivoExclusao}<br><small>Excluído em: ${c.dataExclusao || ''}</small></div>
+        <div class="row-btns">
+          <button class="btn-reativar" onclick="reativarCliente(${i})">↩️ Reativar</button>
+          <button class="btn-definitivo" onclick="excluirDefinitivo(${i})">Excluir Definitivamente</button>
+        </div>
+      </div>
+    `).join('');
+  }
+  document.getElementById('overlayLixeira').classList.add('open');
+}
+function fecharLixeira(){ document.getElementById('overlayLixeira').classList.remove('open'); }
+function reativarCliente(index){
+  const cliente = excluidos[index];
+  const {motivoExclusao, dataExclusao, ...rest} = cliente;
+  dados.push(rest);
+  excluidos.splice(index, 1);
+  dados = ordenar(dados);
+  localStorage.setItem(CHAVE, JSON.stringify(dados));
+  localStorage.setItem(CHAVE_EXCLUIDOS, JSON.stringify(excluidos));
+  render();
+  abrirLixeira();
+}
+function excluirDefinitivo(index){
+  if(!confirm('Excluir DEFINITIVAMENTE? Não dá pra desfazer depois.')) return;
+  excluidos.splice(index, 1);
+  localStorage.setItem(CHAVE_EXCLUIDOS, JSON.stringify(excluidos));
+  render();
+  abrirLixeira();
+}
 function exportarCSV(){
   if(!dados.length){alert('Nada para exportar');return;}
   let csv='TIPO;MES;ANO;GRUPO;COTA;CPF/CNPJ;TELEFONE;NOME DO CLIENTE;VALOR DO CREDITO;COMISSOES;TOTAL COMISSAO\n';
@@ -527,6 +630,8 @@ function exportarCSV(){
   a.href=URL.createObjectURL(blob); a.download='vendas-por-mes.csv'; a.click();
 }
 document.getElementById('overlay').addEventListener('click', e => { if(e.target.id === 'overlay') fecharModal(); });
+document.getElementById('overlayExcluir').addEventListener('click', e => { if(e.target.id === 'overlayExcluir') fecharModalExcluir(); });
+document.getElementById('overlayLixeira').addEventListener('click', e => { if(e.target.id === 'overlayLixeira') fecharLixeira(); });
 render();
 </script>
 </body>
