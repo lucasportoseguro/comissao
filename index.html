@@ -49,6 +49,7 @@
   .actions button{border:0;border-radius:6px;cursor:pointer;font-weight:700;display:block;width:100%;text-align:center}
   .edit{background:#dbeafe;color:#1d4ed8;padding:4px 6px !important;font-size:11px !important;font-weight:600 !important}
   .plus{background:#16a34a !important;color:#fff !important;padding:8px 10px !important;font-size:14px !important;font-weight:900 !important;border-radius:8px !important;box-shadow:0 2px 5px rgba(22,163,74,.35) !important}
+  .plus-disabled{background:#e2e8f0 !important;color:#94a3b8 !important;padding:8px 10px !important;font-size:12px !important;font-weight:800 !important;border-radius:8px !important;cursor:not-allowed !important;box-shadow:none !important}
   .del{background:#fee2e2;color:#dc2626;padding:4px 6px !important;font-size:11px !important;font-weight:600 !important}
   .boxes{display:flex;flex-wrap:wrap;gap:3px;max-width:300px}
   .box{background:#dcfce7;border:1px solid #86efac;color:#166534;padding:2px 4px;border-radius:5px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;line-height:1.2}
@@ -198,8 +199,8 @@
 </div>
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-const CHAVE = 'vendas_final_v28';
-const CHAVE_EXCLUIDOS = 'vendas_excluidos_v28';
+const CHAVE = 'vendas_final_v29';
+const CHAVE_EXCLUIDOS = 'vendas_excluidos_v29';
 const INICIAL = [
   {id: 1001, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: [], tipo:"", ativo:true},
   {id: 1002, mes:"MAIO", ano:"2025", grupo:"I0426", cota:"489", cpf:"401.018.168-04", telefone:"(16) 99463-1595", nome:"MAYCON", credito:150000, valores: [], tipo:"", ativo:true},
@@ -581,6 +582,9 @@ function render(){
         <button class="btn-del-box" onclick="removerQuadradinho(${d.id},${i})" title="Excluir esse valor">×</button>
       </span>
     `).join('') : '<small style="color:#94a3b8">Nenhuma comissão</small>';
+    const btnComissao = ativo
+      ? `<button class="plus" onclick="abrirModalParcela(${d.id})">+ Comissão</button>`
+      : `<button class="plus-disabled" disabled title="Cliente cancelado - reative para lançar comissão">⛔ Cancelado - Sem Comissão</button>`;
     return `
     <tr class="${ativo ? '' : 'linha-cancelada'}">
       <td>${tipoHtml}</td>
@@ -600,7 +604,7 @@ function render(){
       <td class="actions">
         <div class="boxes">${boxes}</div>
         <div class="total-box">Total: <b style="color:#16a34a">${fmt(total)}</b></div>
-        <button class="plus" onclick="abrirModalParcela(${d.id})">+ Comissão</button>
+        ${btnComissao}
         <button class="edit" onclick="editar(${d.id})">Editar</button>
         <button class="del" onclick="abrirModalExcluir(${d.id})">🗑️ Excluir</button>
       </td>
@@ -614,6 +618,8 @@ function render(){
 }
 function abrirModalParcela(id){
   const d = dados.find(x=>x.id===id);
+  if(!d) return;
+  if(d.ativo===false){ alert('⛔ Cliente CANCELADO! Não é possível adicionar comissão.\n\nPara lançar, reative o cliente primeiro (ligue o botão Ativo).'); return; }
   parcelaIdAtual = id;
   indiceEditando = null;
   document.getElementById('modalTitulo').innerText = `+ Comissão - ${d.nome}`;
@@ -625,6 +631,7 @@ function abrirModalParcela(id){
 }
 function editarQuadradinho(id, index){
   const d = dados.find(x=>x.id===id);
+  if(d.ativo===false){ alert('⛔ Cliente CANCELADO! Não é possível editar comissão. Reative primeiro.'); return; }
   parcelaIdAtual = id;
   indiceEditando = index;
   document.getElementById('modalTitulo').innerText = `Editar Comissão - ${d.nome}`;
@@ -640,6 +647,7 @@ function confirmarParcela(){
   if(!valor || valor <= 0){ alert('Informe o valor da comissão recebida'); return; }
   const d = dados.find(x=>x.id===parcelaIdAtual);
   if(!d) return;
+  if(d.ativo===false){ alert('⛔ Cliente CANCELADO! Não é possível adicionar comissão.'); fecharModal(); return; }
   if(!Array.isArray(d.valores)) d.valores = [];
   if(indiceEditando !== null){
     d.valores[indiceEditando] = valor;
