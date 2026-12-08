@@ -21,6 +21,21 @@
   .btn-export{background:#0f172a;color:#fff}
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
   .toolbar input,.toolbar select{flex:1;min-width:160px}
+  .resumo{display:none;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px}
+  .resumo.show{display:grid}
+  .card{background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08);border-left:4px solid #0f172a}
+  .card small{font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.5px}
+  .card b{font-size:22px;display:block;margin-top:4px}
+  .card span{font-size:12px;color:#64748b}
+  .card.green{border-left-color:#16a34a}
+  .card.green b{color:#16a34a}
+  .card.blue{border-left-color:#2563eb}
+  .card.blue b{color:#2563eb}
+  .card.purple{border-left-color:#7c3aed}
+  .card.purple b{color:#7c3aed}
+  .card.orange{border-left-color:#ea580c}
+  .card.orange b{color:#ea580c}
+  .resumo-titulo{font-size:13px;font-weight:800;margin:0 0 8px;color:#334155}
   .table-wrap{background:#fff;border-radius:12px;overflow:auto;box-shadow:0 1px 3px rgba(0,0,0,.08)}
   table{width:100%;border-collapse:collapse;min-width:1200px;font-size:13px}
   th{background:#0f172a;color:#fff;text-align:left;padding:10px;white-space:nowrap}
@@ -100,6 +115,15 @@
     <input id="busca" placeholder="🔍 Buscar..." oninput="render()">
     <button class="btn btn-export" onclick="exportarCSV()">⬇ Exportar</button>
   </div>
+  <div id="resumoWrap" style="display:none">
+    <p class="resumo-titulo" id="resumoTitulo">Resumo do mês</p>
+    <div class="resumo show" id="resumo">
+      <div class="card green"><small>💰 Produção Total no Mês</small><b id="rTotal">R$ 0,00</b><span id="rTotalSub"></span></div>
+      <div class="card blue"><small>👥 Clientes Diferentes</small><b id="rClientes">0</b><span>clientes únicos no mês</span></div>
+      <div class="card purple"><small>🎫 Quantidade de Cotas</small><b id="rCotas">0</b><span>cotas vendidas no mês</span></div>
+      <div class="card orange"><small>📊 Per Capita</small><b id="rPerCapita">R$ 0,00</b><span>produção / clientes</span></div>
+    </div>
+  </div>
   <div class="table-wrap">
     <table>
       <thead>
@@ -145,9 +169,8 @@
 </div>
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-const CHAVE = 'vendas_final_v19';
-const CHAVE_EXCLUIDOS = 'vendas_excluidos_v19';
-// TIPO removido dos clientes antigos - só vale de hoje em diante
+const CHAVE = 'vendas_final_v20';
+const CHAVE_EXCLUIDOS = 'vendas_excluidos_v20';
 const INICIAL = [
   {id: 1001, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: [], tipo:""},
   {id: 1002, mes:"MAIO", ano:"2025", grupo:"I0426", cota:"489", cpf:"401.018.168-04", telefone:"(16) 99463-1595", nome:"MAYCON", credito:150000, valores: [], tipo:""},
@@ -371,9 +394,7 @@ const INICIAL = [
 ];
 let dados = JSON.parse(localStorage.getItem(CHAVE) || 'null');
 if(!dados){ dados = INICIAL; localStorage.setItem(CHAVE, JSON.stringify(dados)); }
-// NÃO preenche tipo automaticamente nos antigos - fica vazio até hoje em diante
 let excluidos = JSON.parse(localStorage.getItem(CHAVE_EXCLUIDOS) || '[]');
-// --- MÊS e ANO já vêm com o mês/ano atual ---
 (function(){
   const hoje = new Date();
   const mesAtual = MESES_ORDEM[hoje.getMonth()];
@@ -470,6 +491,29 @@ function render(){
   const filtroAno = document.getElementById('filtroAno').value;
   let filtrados = dados.filter(d => (!filtroTipo || d.tipo===filtroTipo) && (!filtroMes || d.mes===filtroMes) && (!filtroAno || String(d.ano)===filtroAno) && (d.nome+' '+d.grupo+' '+d.cota+' '+d.cpf+' '+d.telefone+' '+d.ano+' '+(d.tipo||'')).toLowerCase().includes(busca));
   filtrados = ordenar([...filtrados]);
+  // --- RESUMO DO MÊS ---
+  const resumoWrap = document.getElementById('resumoWrap');
+  if(filtroMes && filtroAno){
+    resumoWrap.style.display = 'block';
+    const total = filtrados.reduce((s,d)=> s + (Number(d.credito)||0), 0);
+    const chaves = new Set();
+    filtrados.forEach(d=>{
+      const cpfLimpo = (d.cpf||'').replace(/\D/g,'');
+      if(cpfLimpo) chaves.add('CPF:'+cpfLimpo);
+      else chaves.add('NOME:'+(d.nome||'').trim().toUpperCase());
+    });
+    const qtdClientes = chaves.size;
+    const qtdCotas = filtrados.length;
+    const perCapita = qtdClientes ? total / qtdClientes : 0;
+    document.getElementById('resumoTitulo').innerText = `Resumo de ${filtroMes} / ${filtroAno}` + (filtroTipo ? ` - ${filtroTipo}` : '');
+    document.getElementById('rTotal').innerText = fmt(total);
+    document.getElementById('rTotalSub').innerText = qtdCotas + ' cotas somadas';
+    document.getElementById('rClientes').innerText = qtdClientes;
+    document.getElementById('rCotas').innerText = qtdCotas;
+    document.getElementById('rPerCapita').innerText = fmt(perCapita);
+  } else {
+    resumoWrap.style.display = 'none';
+  }
   const tbody = document.getElementById('tbody');
   tbody.innerHTML = filtrados.length ? filtrados.map(d=>{
     const total = somaValores(d);
