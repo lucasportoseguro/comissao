@@ -97,17 +97,22 @@
 </div>
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-// CLIENTE JÁ CADASTRADO - ABRIL / 2025
-const INICIAL = [
-  {id: 1, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: []}
-];
-let dados = JSON.parse(localStorage.getItem('vendas_limpo') || 'null');
-if(!dados || dados.length === 0){
-  dados = INICIAL;
-  localStorage.setItem('vendas_limpo', JSON.stringify(dados));
-} else {
-  dados = dados.map(d => ({...d, ano: d.ano || "2026", valores: Array.isArray(d.valores) ? d.valores : []}));
+const MESES_ORDEM_FN = (a,b)=>{
+  if(String(a.ano||"2026") !== String(b.ano||"2026")) return Number(a.ano||2026) - Number(b.ano||2026);
+  return MESES_ORDEM.indexOf(a.mes) - MESES_ORDEM.indexOf(b.mes);
+};
+// CORREÇÃO: Garante que o DIEGO entra mesmo se já tiver outros clientes
+const DIEGO = {id: 1001, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: []};
+let dados = JSON.parse(localStorage.getItem('vendas_limpo') || '[]');
+dados = dados.map(d => ({...d, ano: d.ano || "2026", valores: Array.isArray(d.valores) ? d.valores : []}));
+// Se o DIEGO ainda não está na lista, adiciona junto com os outros
+const jaTemDiego = dados.some(d => d.cpf === DIEGO.cpf && d.grupo === DIEGO.grupo && d.cota === DIEGO.cota);
+if(!jaTemDiego){
+  dados.push(DIEGO);
 }
+dados.sort(MESES_ORDEM_FN);
+localStorage.setItem('vendas_limpo', JSON.stringify(dados));
+
 let parcelaIdAtual = null;
 let indiceEditando = null;
 const fmt = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -137,12 +142,7 @@ document.getElementById('credito').addEventListener('input', e => mascaraReal(e.
 document.getElementById('cpf').addEventListener('input', e => mascaraCPF(e.target));
 document.getElementById('telefone').addEventListener('input', e => mascaraTelefone(e.target));
 document.getElementById('valorParcelaInput').addEventListener('input', e => mascaraReal(e.target));
-function ordenar(lista){
-  return lista.sort((a,b)=>{
-    if(String(a.ano||"2026") !== String(b.ano||"2026")) return Number(a.ano||2026) - Number(b.ano||2026);
-    return MESES_ORDEM.indexOf(a.mes) - MESES_ORDEM.indexOf(b.mes);
-  });
-}
+function ordenar(lista){ return lista.sort(MESES_ORDEM_FN); }
 function salvar(){
   const mes = document.getElementById('mes').value;
   const ano = document.getElementById('ano').value;
