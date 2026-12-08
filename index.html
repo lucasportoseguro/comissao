@@ -91,6 +91,21 @@
   .nome-cancelado{background:#dc2626;color:#fff !important;padding:3px 8px;border-radius:20px;font-weight:800;display:inline-block;white-space:nowrap;font-size:12px}
   .linha-cancelada{opacity:.95}
   .linha-cancelada td{ background:#fef2f2 }
+  .graficos{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+  .graf-card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .graf-card h3{margin:0 0 4px;font-size:15px}
+  .graf-card p{margin:0 0 12px;color:#64748b;font-size:12px}
+  .barra-linha{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .barra-label{width:110px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .barra-track{flex:1;background:#f1f5f9;border-radius:8px;height:26px;overflow:hidden;position:relative}
+  .barra-fill{height:100%;border-radius:8px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;color:#fff;font-size:11px;font-weight:800;min-width:32px;transition:width .3s}
+  .barra-valor{width:110px;font-size:12px;font-weight:800;text-align:right;white-space:nowrap}
+  .graf-total{margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .graf-total div{font-size:12px;color:#64748b}
+  .graf-total b{font-size:15px;color:#0f172a;display:block}
+  .legenda{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .legenda span{font-size:11px;font-weight:700;display:flex;align-items:center;gap:5px}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
 </style>
 </head>
 <body>
@@ -153,6 +168,35 @@
       <tbody id="tbody"></tbody>
     </table>
   </div>
+
+  <div class="graficos">
+    <div class="graf-card">
+      <h3>👥 Clientes - Ativos x Cancelados</h3>
+      <p>Contagem por cotas (não por CPF)</p>
+      <div id="grafStatus"></div>
+      <div class="graf-total" id="grafStatusTotal"></div>
+    </div>
+    <div class="graf-card">
+      <h3>💰 Produção Mensal</h3>
+      <p>Soma do valor do crédito das cotas ativas por mês</p>
+      <div id="grafMensal"></div>
+      <div class="graf-total" id="grafMensalTotal"></div>
+    </div>
+    <div class="graf-card">
+      <h3>📊 Comparativo</h3>
+      <p id="grafComparativoSub">Mês atual x Mês passado x Mesmo mês ano passado</p>
+      <div class="legenda"><span><i class="dot" style="background:#16a34a"></i> Mês atual</span><span><i class="dot" style="background:#2563eb"></i> Mês passado</span><span><i class="dot" style="background:#f59e0b"></i> Ano passado</span></div>
+      <div id="grafComparativo"></div>
+      <div class="graf-total" id="grafComparativoTotal"></div>
+    </div>
+    <div class="graf-card">
+      <h3>📅 Produção Anual</h3>
+      <p>Soma por ano - só cotas ativas</p>
+      <div id="grafAnual"></div>
+      <div class="graf-total" id="grafAnualTotal"></div>
+    </div>
+  </div>
+
 </div>
 <div class="footer">
   <span id="footerInfo">215 clientes ativos</span>
@@ -199,8 +243,8 @@
 </div>
 <script>
 const MESES_ORDEM = ["JANEIRO","FEVEREIRO","MARÇO","ABRIL","MAIO","JUNHO","JULHO","AGOSTO","SETEMBRO","OUTUBRO","NOVEMBRO","DEZEMBRO"];
-const CHAVE = 'vendas_final_v29';
-const CHAVE_EXCLUIDOS = 'vendas_excluidos_v29';
+const CHAVE = 'vendas_final_v30';
+const CHAVE_EXCLUIDOS = 'vendas_excluidos_v30';
 const INICIAL = [
   {id: 1001, mes:"ABRIL", ano:"2025", grupo:"I0424", cota:"893", cpf:"363.110.648-39", telefone:"(11) 98857-1993", nome:"DIEGO", credito:70000, valores: [], tipo:"", ativo:true},
   {id: 1002, mes:"MAIO", ano:"2025", grupo:"I0426", cota:"489", cpf:"401.018.168-04", telefone:"(16) 99463-1595", nome:"MAYCON", credito:150000, valores: [], tipo:"", ativo:true},
@@ -449,6 +493,11 @@ let parcelaIdAtual = null;
 let indiceEditando = null;
 let excluirIdAtual = null;
 const fmt = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const fmtCurto = v => {
+  if(v>=1000000) return 'R$ '+(v/1000000).toFixed(2).replace('.',',')+' mi';
+  if(v>=1000) return 'R$ '+(v/1000).toFixed(1).replace('.',',')+' mil';
+  return fmt(v);
+};
 function somaValores(d){ return (d.valores || []).reduce((a,b)=>a+b,0); }
 function mascaraReal(input){
   let v = input.value.replace(/\D/g,'');
@@ -529,6 +578,75 @@ function toggleAtivo(id, checked){
   d.ativo = checked;
   localStorage.setItem(CHAVE, JSON.stringify(dados));
   render();
+}
+function barraHTML(label, valor, max, cor, textoValor){
+  const pct = max>0 ? Math.max(4, Math.round(valor/max*100)) : 0;
+  return `<div class="barra-linha"><div class="barra-label">${label}</div><div class="barra-track"><div class="barra-fill" style="width:${pct}%;background:${cor}">${pct>=18?valor:''}</div></div><div class="barra-valor">${textoValor}</div></div>`;
+}
+function somaMesAno(mes, ano, apenasAtivos=true){
+  return dados.filter(d=> d.mes===mes && String(d.ano)===String(ano) && (!apenasAtivos || d.ativo!==false)).reduce((s,d)=> s+(Number(d.credito)||0),0);
+}
+function renderGraficos(){
+  // 1 - Ativos x Cancelados
+  const ativos = dados.filter(d=> d.ativo!==false).length;
+  const canc = dados.filter(d=> d.ativo===false).length;
+  const total = dados.length;
+  const maxStatus = Math.max(ativos, canc, 1);
+  document.getElementById('grafStatus').innerHTML =
+    barraHTML('✅ Ativos', ativos, maxStatus, '#16a34a', ativos+' cotas') +
+    barraHTML('🚫 Cancelados', canc, maxStatus, '#dc2626', canc+' cotas');
+  document.getElementById('grafStatusTotal').innerHTML = `<div>Total<div><b>${total} cotas</b></div></div><div>Ativos<div><b>${total?Math.round(ativos/total*100):0}%</b></div></div><div>Cancelados<div><b>${total?Math.round(canc/total*100):0}%</b></div></div>`;
+
+  // 2 - Produção mensal - todos os meses que tem dado, ordenados
+  const chaves = {};
+  dados.forEach(d=>{ if(d.ativo===false) return; const k = d.ano+'|'+d.mes; chaves[k]=(chaves[k]||0)+(Number(d.credito)||0); });
+  const listaMeses = Object.keys(chaves).sort((a,b)=>{
+    const [anoA, mesA] = a.split('|'); const [anoB, mesB] = b.split('|');
+    if(anoA!==anoB) return Number(anoA)-Number(anoB);
+    return MESES_ORDEM.indexOf(mesA)-MESES_ORDEM.indexOf(mesB);
+  });
+  const ultimos = listaMeses.slice(-12);
+  const maxMensal = Math.max(...ultimos.map(k=> chaves[k]), 1);
+  document.getElementById('grafMensal').innerHTML = ultimos.length ? ultimos.map(k=>{
+    const [ano, mes] = k.split('|');
+    const label = mes.slice(0,3)+' / '+ano.slice(2);
+    return barraHTML(label, chaves[k], maxMensal, '#2563eb', fmtCurto(chaves[k]));
+  }).join('') : '<p style="color:#94a3b8;font-size:13px">Sem dados ainda</p>';
+  const totalMensal = ultimos.reduce((s,k)=> s+chaves[k],0);
+  document.getElementById('grafMensalTotal').innerHTML = `<div>Últimos 12 meses<div><b>${fmt(totalMensal)}</b></div></div><div>Média / mês<div><b>${ultimos.length?fmt(totalMensal/ultimos.length):fmt(0)}</b></div></div>`;
+
+  // 3 - Comparativo - usa o mês mais recente que tem dado como "mês atual"
+  let atual = null;
+  if(listaMeses.length){
+    const [anoA, mesA] = listaMeses[listaMeses.length-1].split('|');
+    atual = {mes: mesA, ano: Number(anoA)};
+  } else {
+    const hoje = new Date(); atual = {mes: MESES_ORDEM[hoje.getMonth()], ano: hoje.getFullYear()};
+  }
+  const idx = MESES_ORDEM.indexOf(atual.mes);
+  const passado = idx===0 ? {mes:'DEZEMBRO', ano: atual.ano-1} : {mes: MESES_ORDEM[idx-1], ano: atual.ano};
+  const anoPassado = {mes: atual.mes, ano: atual.ano-1};
+  const vAtual = somaMesAno(atual.mes, atual.ano);
+  const vPassado = somaMesAno(passado.mes, passado.ano);
+  const vAnoPassado = somaMesAno(anoPassado.mes, anoPassado.ano);
+  const maxComp = Math.max(vAtual, vPassado, vAnoPassado, 1);
+  document.getElementById('grafComparativoSub').innerText = `${atual.mes} / ${atual.ano}  x  ${passado.mes} / ${passado.ano}  x  ${anoPassado.mes} / ${anoPassado.ano}`;
+  document.getElementById('grafComparativo').innerHTML =
+    barraHTML(atual.mes.slice(0,3)+' / '+String(atual.ano).slice(2), vAtual, maxComp, '#16a34a', fmtCurto(vAtual)) +
+    barraHTML(passado.mes.slice(0,3)+' / '+String(passado.ano).slice(2), vPassado, maxComp, '#2563eb', fmtCurto(vPassado)) +
+    barraHTML(anoPassado.mes.slice(0,3)+' / '+String(anoPassado.ano).slice(2), vAnoPassado, maxComp, '#f59e0b', fmtCurto(vAnoPassado));
+  let diffPassado = vPassado ? Math.round((vAtual-vPassado)/vPassado*100) : 0;
+  let diffAno = vAnoPassado ? Math.round((vAtual-vAnoPassado)/vAnoPassado*100) : 0;
+  document.getElementById('grafComparativoTotal').innerHTML = `<div>vs Mês passado<div><b style="color:${diffPassado>=0?'#16a34a':'#dc2626'}">${diffPassado>=0?'+':''}${diffPassado}%</b></div></div><div>vs Mesmo mês ano passado<div><b style="color:${diffAno>=0?'#16a34a':'#dc2626'}">${diffAno>=0?'+':''}${diffAno}%</b></div></div>`;
+
+  // 4 - Anual
+  const porAno = {};
+  dados.forEach(d=>{ if(d.ativo===false) return; porAno[d.ano]=(porAno[d.ano]||0)+(Number(d.credito)||0); });
+  const anos = Object.keys(porAno).sort();
+  const maxAno = Math.max(...anos.map(a=> porAno[a]), 1);
+  document.getElementById('grafAnual').innerHTML = anos.map(a=> barraHTML(a, porAno[a], maxAno, '#7c3aed', fmtCurto(porAno[a]))).join('');
+  const totalAnual = anos.reduce((s,a)=> s+porAno[a],0);
+  document.getElementById('grafAnualTotal').innerHTML = `<div>Total geral (ativos)<div><b>${fmt(totalAnual)}</b></div></div><div>Anos<div><b>${anos.length}</b></div></div>`;
 }
 function render(){
   const busca = document.getElementById('busca').value.toLowerCase();
@@ -615,6 +733,7 @@ function render(){
   document.getElementById('qtdLixeira').innerText = excluidos.length;
   document.getElementById('qtdCancelados').innerText = qtdCanceladosTotal;
   document.getElementById('footerInfo').innerText = qtdAtivosTotal + ' ativos • ' + qtdCanceladosTotal + ' cancelados';
+  renderGraficos();
 }
 function abrirModalParcela(id){
   const d = dados.find(x=>x.id===id);
